@@ -1,9 +1,12 @@
 package com.personal.invoicekeeper
 
+import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -21,13 +24,14 @@ import android.widget.ListView
 import android.widget.TextView
 import android.widget.Toast
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
-import java.io.File
+import kotlinx.coroutines.runBlocking
 import java.util.concurrent.Executors
 
 @Suppress("DEPRECATION")
 class MainActivity : Activity() {
 
     private val REQ_FOLDER = 1
+    private val REQ_NOTIFY = 2
 
     private lateinit var config: ConfigManager
     private lateinit var folderText: TextView
@@ -49,20 +53,19 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         PDFBoxResourceLoader.init(applicationContext)
 
-        // First start: copy the bundled category list into the app's private storage
-        val cfgFile = File(filesDir, "invoice_config.txt")
-        if (!cfgFile.exists()) {
-            try {
-                assets.open("invoice_config.txt").use { input ->
-                    cfgFile.outputStream().use { output -> input.copyTo(output) }
-                }
-            } catch (e: Exception) {
-                // no bundled file - start with an empty list
-            }
-        }
-        config = ConfigManager(cfgFile)
+        // company -> category list, shared with the receipt categories
+        config = loadConfig(this)
 
         buildUi()
+
+        // receipts: notification channel + permission, and re-queue lookups that were pending
+        Notifier.ensureChannel(this)
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_NOTIFY)
+        }
+        executor.execute { runBlocking { Receipts.resumePending(applicationContext) } }
 
         // Re-open the folder used last time
         val saved = getSharedPreferences("prefs", MODE_PRIVATE).getString("folder", null)
@@ -77,6 +80,11 @@ class MainActivity : Activity() {
                 startRun(false)
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        config.load() // receipt categories may have changed the shared list
     }
 
     // ------------------------------------------------------------------
@@ -134,14 +142,15 @@ class MainActivity : Activity() {
         val rename = makeButton("Rename") { startRun(true) }
         val undo = makeButton("Undo last") { undoLast() }
         val cats = makeButton("Categories...") { openCategories() }
+        val receipts = makeButton("Receipts...") { startActivity(Intent(this, ReceiptListActivity::class.java)) }
 
         for (b in listOf(preview, rename, undo)) {
             row1.addView(b, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         }
-        for (b in listOf(cats)) {
+        for (b in listOf(receipts, cats)) {
             row2.addView(b, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         }
-        allButtons.addAll(listOf(preview, rename, undo, cats))
+        allButtons.addAll(listOf(preview, rename, undo, cats, receipts))
 
         root.addView(row1)
         root.addView(row2)
