@@ -26,6 +26,8 @@ object FailReason {
     const val NOT_FOUND = "not_found"
     /** Timeouts, no connection, non-2xx: failed after MAX_TRIES. */
     const val NO_RESPONSE = "no_response"
+    /** ID isn't in the standard format (only rows saved by older builds): never looked up. */
+    const val INVALID = "invalid_id"
 }
 
 const val MAX_TRIES = 3

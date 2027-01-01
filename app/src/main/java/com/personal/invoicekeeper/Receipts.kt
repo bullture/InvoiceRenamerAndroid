@@ -109,7 +109,7 @@ fun formatCents(cents: Long?): String {
     return BigDecimal(cents).movePointLeft(2).setScale(2).toPlainString().replace('.', ',') + " €"
 }
 
-/** Receipt IDs seen so far look like "O-" + 32 hex chars. A warning only, never a block. */
+/** Standard receipt ID: "O-" + 32 hex chars. Anything else is rejected, never saved or looked up. */
 private val ID_PATTERN = Regex("O-[0-9A-Fa-f]{32}")
 
 /** Pull the receipt ID out of the QR text; falls back to the trimmed raw text. */
@@ -171,11 +171,12 @@ fun loadConfig(ctx: Context): ConfigManager {
 
 object Receipts {
 
-    enum class SaveResult { SAVED, ALREADY_SAVED }
+    enum class SaveResult { SAVED, ALREADY_SAVED, INVALID }
 
     /** Save the scanned ID first, then schedule the lookup. The ID is kept whatever the API does. */
     suspend fun addScanned(ctx: Context, qrText: String): SaveResult {
         val receiptId = extractReceiptId(qrText)
+        if (!looksLikeReceiptId(receiptId)) return SaveResult.INVALID
         val dao = AppDb.get(ctx).dao()
         val inserted = dao.insert(Receipt(receiptId = receiptId, qrText = qrText.trim()))
         if (inserted == -1L) return SaveResult.ALREADY_SAVED
@@ -187,6 +188,10 @@ object Receipts {
     suspend fun retry(ctx: Context, receiptId: String) {
         val dao = AppDb.get(ctx).dao()
         val r = dao.get(receiptId) ?: return
+        if (!looksLikeReceiptId(receiptId)) { // invalid IDs are never retried
+            dao.update(r.copy(status = Status.FAILED, failReason = FailReason.INVALID, nextRetryAt = null))
+            return
+        }
         // nextRetryAt = now: the row shows "retry in a moment", not "waiting for Wi-Fi"
         dao.update(r.copy(status = Status.PENDING, failReason = null, tries = 0, nextRetryAt = System.currentTimeMillis()))
         schedule(ctx, receiptId, delayMs = 0, wifiOnly = false, policy = ExistingWorkPolicy.REPLACE)
@@ -261,6 +266,11 @@ class FetchWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx,
         val dao = AppDb.get(applicationContext).dao()
         val r = dao.get(id) ?: return Result.success()          // deleted meanwhile
         if (r.status != Status.PENDING) return Result.success()
+        if (!looksLikeReceiptId(id)) {
+            // saved by an older build before IDs were validated: don't call the API, don't retry
+            dao.update(r.copy(status = Status.FAILED, failReason = FailReason.INVALID, nextRetryAt = null))
+            return Result.success()
+        }
 
         when (val res = EkasaApi.find(id)) {
             is Lookup.Found -> {
@@ -321,6 +331,7 @@ fun pendingLabel(r: Receipt, now: Long = System.currentTimeMillis()): String {
 
 fun failLabel(r: Receipt): String = when (r.failReason) {
     FailReason.NOT_FOUND -> "Failed · not found"
+    FailReason.INVALID -> "Invalid ID"
     else -> "Failed · no response after ${r.tries} tries"
 }
 

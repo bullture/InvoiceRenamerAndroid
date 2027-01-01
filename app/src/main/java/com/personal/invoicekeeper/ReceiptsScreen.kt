@@ -407,7 +407,13 @@ private fun ReceiptSheet(
                         Icon(Icons.Filled.Refresh, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Try now")
                     }
                 }
-                else -> {
+                else -> if (r.failReason == FailReason.INVALID) {
+                    InfoBox(
+                        "Not a valid receipt ID",
+                        "A receipt ID is O- followed by 32 characters. This one isn't, so it can't be looked up. Delete it and scan the QR code again.",
+                        cs.errorContainer, cs.onErrorContainer,
+                    )
+                } else {
                     val why = if (r.failReason == FailReason.NOT_FOUND)
                         "The tax office has no receipt with this ID. It may be too new, or the QR code was read wrong. Retry later or scan it again."
                     else "The server didn't answer after ${r.tries} tries. Check the connection and retry."

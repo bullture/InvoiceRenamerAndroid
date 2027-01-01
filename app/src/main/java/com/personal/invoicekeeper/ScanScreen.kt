@@ -118,6 +118,7 @@ fun ScanScreen(receipts: List<Receipt>, rules: Map<String, StoreRule>, onOpenRec
     }
     var outcomeId by rememberSaveable { mutableStateOf<String?>(null) }
     var outcomeAlready by rememberSaveable { mutableStateOf(false) }
+    var invalidText by rememberSaveable { mutableStateOf<String?>(null) }   // scanned QR that isn't a receipt ID
     var imageError by remember { mutableStateOf<String?>(null) }
     var torch by remember { mutableStateOf(false) }
     val outcome = outcomeId?.let { ScanOutcome(it, outcomeAlready) }
@@ -128,9 +129,15 @@ fun ScanScreen(receipts: List<Receipt>, rules: Map<String, StoreRule>, onOpenRec
     fun handle(qrText: String) {
         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
         imageError = null
+        val id = extractReceiptId(qrText)
+        if (!looksLikeReceiptId(id)) {
+            // not a standard receipt ID: nothing is saved or looked up
+            invalidText = qrText.trim()
+            return
+        }
         // show the card (and keep the camera paused) at once; the save result fills in after
         outcomeAlready = false
-        outcomeId = extractReceiptId(qrText)
+        outcomeId = id
         scope.launch {
             val res = withContext(Dispatchers.IO) { Receipts.addScanned(ctx.applicationContext, qrText) }
             outcomeAlready = res == Receipts.SaveResult.ALREADY_SAVED
@@ -149,7 +156,7 @@ fun ScanScreen(receipts: List<Receipt>, rules: Map<String, StoreRule>, onOpenRec
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         if (hasCamera) {
-            CameraPreview(paused = outcome != null, torch = torch, onQr = ::handle, modifier = Modifier.fillMaxSize())
+            CameraPreview(paused = outcome != null || invalidText != null, torch = torch, onQr = ::handle, modifier = Modifier.fillMaxSize())
             ViewfinderFrame(Modifier.fillMaxSize())
         } else {
             NoCameraHint(onGrant = { askCamera.launch(Manifest.permission.CAMERA) }, modifier = Modifier.align(Alignment.Center))
@@ -197,7 +204,10 @@ fun ScanScreen(receipts: List<Receipt>, rules: Map<String, StoreRule>, onOpenRec
                     )
                 }
             }
-            if (outcome == null) {
+            AnimatedVisibility(visible = invalidText != null, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
+                invalidText?.let { InvalidCard(it, onAgain = { invalidText = null }) }
+            }
+            if (outcome == null && invalidText == null) {
                 FilledTonalButton(onClick = { pickImage.launch("image/*") }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
                     Icon(AppIcons.Image, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
@@ -241,22 +251,39 @@ private fun ResultCard(outcome: ScanOutcome, receipt: Receipt?, rules: Map<Strin
                 else -> "ID saved. ${pendingLabel(receipt)}. You'll get a notification."
             }
             Text(body, style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
-            if (!looksLikeReceiptId(outcome.receiptId)) {
-                Spacer(Modifier.height(10.dp))
-                Row(
-                    Modifier.fillMaxWidth().background(cs.tertiaryContainer, RoundedCornerShape(10.dp)).padding(10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(Icons.Filled.Info, null, tint = cs.onTertiaryContainer, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text("This ID looks incomplete. If the lookup fails, scan again.", color = cs.onTertiaryContainer, style = MaterialTheme.typography.bodySmall)
-                }
-            }
             Spacer(Modifier.height(16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedButton(onClick = onOpen, modifier = Modifier.weight(1f)) { Text("Open receipts") }
                 Button(onClick = onNext, modifier = Modifier.weight(1f)) { Text("Scan next") }
             }
+        }
+    }
+}
+
+/** The scanned QR isn't a standard eKasa receipt ID; nothing was saved. */
+@Composable
+private fun InvalidCard(scanned: String, onAgain: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(20.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.Warning, null, tint = cs.error)
+                Spacer(Modifier.width(12.dp))
+                Text("Not a valid receipt QR code", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "A receipt ID looks like O-D56F0322…62D1D8A (O- and 32 characters). This code wasn't saved.",
+                style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(10.dp))
+            Text(
+                "Scanned: " + if (scanned.length > 60) scanned.take(60) + "…" else scanned,
+                style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant,
+                modifier = Modifier.fillMaxWidth().background(cs.surfaceVariant, RoundedCornerShape(10.dp)).padding(10.dp),
+            )
+            Spacer(Modifier.height(16.dp))
+            Button(onClick = onAgain, modifier = Modifier.fillMaxWidth()) { Text("Scan again") }
         }
     }
 }
