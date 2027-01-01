@@ -21,7 +21,7 @@ object Saf {
 
     fun listChildren(resolver: ContentResolver, treeUri: Uri): List<Doc> {
         val rootId = DocumentsContract.getTreeDocumentId(treeUri)
-        val childrenUri = DocumentsContract.buildChildDocumentsUriForTreeUri(treeUri, rootId)
+        val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, rootId)
         val result = ArrayList<Doc>()
         val columns = arrayOf(
             DocumentsContract.Document.COLUMN_DOCUMENT_ID,
