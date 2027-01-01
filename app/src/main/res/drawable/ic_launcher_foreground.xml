@@ -1,104 +1,144 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- App logo: a goofy receipt character (googly eyes, grin with tongue, waving arm, tiny feet).
-     108x108 adaptive-icon canvas; everything stays inside the 66x66 safe zone (21..87). -->
+<!-- App logo: a grumpy-cheerful helmeted fellow ("VŽDY s úsmevom"): droopy eyes, big nose,
+     gap-toothed grimace, neckerchief. 108x108 adaptive canvas, inside the 21..87 safe zone.
+     Generated from one shape list so the preview SVG matches. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <group
-        android:pivotX="54"
-        android:pivotY="54"
-        android:rotation="-12">
+    <!-- neckerchief knot and tails -->
+    <path
+        android:fillColor="#FF1F1F1F"
+        android:pathData="M44,77 L64,77 L59,84 L49,84 Z M50,83 L44,87 L49.5,87 Z M58,83 L64,87 L58.5,87 Z" />
 
-        <!-- legs + feet -->
-        <path
-            android:strokeColor="#FF2A1457"
-            android:strokeWidth="2.5"
-            android:strokeLineCap="round"
-            android:pathData="M46,77 L45,82 M62,77 L63,82" />
-        <path
-            android:fillColor="#FF2A1457"
-            android:pathData="M40,83.5 a4.5,2.5 0 1,0 9,0 a4.5,2.5 0 1,0 -9,0 Z M60,83.5 a4.5,2.5 0 1,0 9,0 a4.5,2.5 0 1,0 -9,0 Z" />
+    <!-- ears -->
+    <path
+        android:fillColor="#FFF2C7A0"
+        android:strokeColor="#FF2B1D14"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M27,57 a4,5 0 1,0 8,0 a4,5 0 1,0 -8,0 Z M73,57 a4,5 0 1,0 8,0 a4,5 0 1,0 -8,0 Z" />
 
-        <!-- arms: left relaxed, right waving -->
-        <path
-            android:strokeColor="#FF2A1457"
-            android:strokeWidth="2.5"
-            android:strokeLineCap="round"
-            android:pathData="M34,56 Q27,58 25,65 M74,52 Q81,49 83,41" />
-        <path
-            android:fillColor="#FFFFFFFF"
-            android:strokeColor="#FF2A1457"
-            android:strokeWidth="2"
-            android:pathData="M22,66 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0 Z M80,40 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0 Z" />
+    <!-- face with heavy jowls -->
+    <path
+        android:fillColor="#FFF2C7A0"
+        android:strokeColor="#FF2B1D14"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M32,47 Q29,62 35,71 Q40,80 54,80 Q68,80 73,71 Q79,62 76,47 Z" />
 
-        <!-- hair tuft -->
-        <path
-            android:strokeColor="#FF2A1457"
-            android:strokeWidth="2.2"
-            android:strokeLineCap="round"
-            android:pathData="M52,25 Q49,20 53,21 M55,25 Q57,19 60,22" />
+    <!-- stubble tufts under the helmet -->
+    <path
+        android:strokeColor="#FF2B1D14"
+        android:strokeWidth="1.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M31,48 L29,51 L32,51 L30,54 L33,54 M77,48 L79,51 L76,51 L78,54 L75,54" />
 
-        <!-- body: receipt slip with zigzag tear-off edge -->
-        <path
-            android:fillColor="#FFFFFFFF"
-            android:strokeColor="#FF2A1457"
-            android:strokeWidth="2"
-            android:strokeLineJoin="round"
-            android:pathData="M34,25 H74 V76 L70,73 L66,76 L62,73 L58,76 L54,73 L50,76 L46,73 L42,76 L38,73 L34,76 Z" />
+    <!-- chin stubble dots -->
+    <path
+        android:fillColor="#FF2B1D14"
+        android:pathData="M46.4,77 a0.6,0.6 0 1,0 1.2,0 a0.6,0.6 0 1,0 -1.2,0 ZM49.4,78.3 a0.6,0.6 0 1,0 1.2,0 a0.6,0.6 0 1,0 -1.2,0 ZM57.4,78.3 a0.6,0.6 0 1,0 1.2,0 a0.6,0.6 0 1,0 -1.2,0 ZM60.4,77 a0.6,0.6 0 1,0 1.2,0 a0.6,0.6 0 1,0 -1.2,0 ZM53.4,78.8 a0.6,0.6 0 1,0 1.2,0 a0.6,0.6 0 1,0 -1.2,0 ZM43.4,75 a0.6,0.6 0 1,0 1.2,0 a0.6,0.6 0 1,0 -1.2,0 ZM63.4,75 a0.6,0.6 0 1,0 1.2,0 a0.6,0.6 0 1,0 -1.2,0 Z" />
 
-        <!-- googly eyes (different sizes, cross-eyed) -->
-        <path
-            android:fillColor="#FFFFFFFF"
-            android:strokeColor="#FF2A1457"
-            android:strokeWidth="2"
-            android:pathData="M39.5,39 a6.5,6.5 0 1,0 13,0 a6.5,6.5 0 1,0 -13,0 Z M55,37.5 a8.5,8.5 0 1,0 17,0 a8.5,8.5 0 1,0 -17,0 Z" />
-        <path
-            android:fillColor="#FF2A1457"
-            android:pathData="M45.5,40.5 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0 Z M56.2,39.5 a3.8,3.8 0 1,0 7.6,0 a3.8,3.8 0 1,0 -7.6,0 Z" />
-        <path
-            android:fillColor="#FFFFFFFF"
-            android:pathData="M48.5,39.5 a1,1 0 1,0 2,0 a1,1 0 1,0 -2,0 Z M59.8,38.3 a1.2,1.2 0 1,0 2.4,0 a1.2,1.2 0 1,0 -2.4,0 Z" />
+    <!-- helmet dome -->
+    <path
+        android:fillColor="#FFB9B58E"
+        android:strokeColor="#FF2B1D14"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M27,48 Q27,21 54,20 Q81,21 81,48 Z" />
 
-        <!-- eyebrows: left flat, right raised -->
-        <path
-            android:strokeColor="#FF2A1457"
-            android:strokeWidth="1.8"
-            android:strokeLineCap="round"
-            android:pathData="M41,31.2 Q45.5,30.2 50,31.6 M58,27.6 Q63.5,25.4 69,27.8" />
+    <!-- helmet shade -->
+    <path
+        android:fillColor="#FF8F8A63"
+        android:pathData="M70,26 Q80,33 80,46 L74,46 Q74,34 70,26 Z" />
 
-        <!-- rosy cheeks -->
-        <path
-            android:fillColor="#66FF6FA8"
-            android:pathData="M37,52 a3.5,2.3 0 1,0 7,0 a3.5,2.3 0 1,0 -7,0 Z M66,51 a3.5,2.3 0 1,0 7,0 a3.5,2.3 0 1,0 -7,0 Z" />
+    <!-- helmet band -->
+    <path
+        android:fillColor="#FF2B1D14"
+        android:pathData="M26.5,44 H81.5 V49 H26.5 Z" />
 
-        <!-- big open grin -->
-        <path
-            android:fillColor="#FF2A1457"
-            android:pathData="M44,52 Q54,55 65,51 Q63,66 54,66 Q45,66 44,52 Z" />
-        <!-- tongue, sticking out past the lip -->
-        <path
-            android:fillColor="#FFFF6FA8"
-            android:strokeColor="#FF2A1457"
-            android:strokeWidth="1.4"
-            android:pathData="M49,62 Q54,58 60,61.5 Q60.5,71 54.5,71 Q48.5,71 49,62 Z" />
-        <path
-            android:strokeColor="#FFD9407E"
-            android:strokeWidth="1.2"
-            android:strokeLineCap="round"
-            android:pathData="M54.6,63.5 V68" />
-        <!-- buck teeth -->
-        <path
-            android:fillColor="#FFFFFFFF"
-            android:pathData="M50,53.6 H54 V57 H50 Z M54.6,53.6 H58.6 V56.6 H54.6 Z" />
+    <!-- VZDY on the helmet -->
+    <path
+        android:strokeColor="#FF2B1D14"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M42.65,25.00 L44.85,31.00 L47.05,25.00 M48.75,25.00 L53.15,25.00 L48.75,31.00 L53.15,31.00 M49.72,22.48 L50.95,23.80 L52.18,22.48 M54.85,25.00 L54.85,31.00 Q59.25,31.00 59.25,28.00 Q59.25,25.00 54.85,25.00 Z M60.95,25.00 L63.15,28.00 L65.35,25.00 M63.15,28.00 L63.15,31.00" />
 
-        <!-- tiny euro on the belly -->
-        <path
-            android:strokeColor="#FF6B3FE3"
-            android:strokeWidth="1.6"
-            android:strokeLineCap="round"
-            android:pathData="M70.5,66.2 A3,3 0 1,0 70.5,71.8 M65.5,68.3 H69 M65.5,70 H69" />
-    </group>
+    <!-- S USMEVOM! on the helmet -->
+    <path
+        android:strokeColor="#FF2B1D14"
+        android:strokeWidth="1.15"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M37.69,35.90 Q37.18,35.20 35.99,35.20 Q34.29,35.20 34.29,36.50 Q34.29,37.70 35.99,37.70 Q37.69,37.70 37.69,38.95 Q37.69,40.20 35.99,40.20 Q34.70,40.20 34.29,39.50 M40.84,35.20 L40.84,38.60 Q40.84,40.20 42.54,40.20 Q44.24,40.20 44.24,38.60 L44.24,35.20 M42.13,34.20 L43.15,33.00 M48.79,35.90 Q48.28,35.20 47.09,35.20 Q45.39,35.20 45.39,36.50 Q45.39,37.70 47.09,37.70 Q48.79,37.70 48.79,38.95 Q48.79,40.20 47.09,40.20 Q45.80,40.20 45.39,39.50 M49.94,40.20 L49.94,35.20 L51.64,38.30 L53.34,35.20 L53.34,40.20 M57.89,35.20 L54.49,35.20 L54.49,40.20 L57.89,40.20 M54.49,37.70 L57.14,37.70 M59.04,35.20 L60.74,40.20 L62.44,35.20 M63.59,37.70 Q63.59,35.20 65.29,35.20 Q66.99,35.20 66.99,37.70 Q66.99,40.20 65.29,40.20 Q63.59,40.20 63.59,37.70 Z M68.14,40.20 L68.14,35.20 L69.84,38.30 L71.54,35.20 L71.54,40.20 M73.20,35.20 L73.20,38.30 M73.20,39.95 L73.20,40.00" />
+
+    <!-- tired eyes: whites -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M39.5,54 Q45,51.5 50.5,54 Q45,57.5 39.5,54 Z M57.5,54 Q63,51.5 68.5,54 Q63,57.5 57.5,54 Z" />
+
+    <!-- pupils, looking down -->
+    <path
+        android:fillColor="#FF2B1D14"
+        android:pathData="M43.5,55.2 a1.5,1.5 0 1,0 3.0,0 a1.5,1.5 0 1,0 -3.0,0 Z M62.0,55.2 a1.5,1.5 0 1,0 3.0,0 a1.5,1.5 0 1,0 -3.0,0 Z" />
+
+    <!-- heavy droopy eyelids -->
+    <path
+        android:fillColor="#FFE2A47C"
+        android:strokeColor="#FF2B1D14"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M39,54.2 Q45,49 51,54.2 Q45,52.6 39,54.2 Z M57,54.2 Q63,49 69,54.2 Q63,52.6 57,54.2 Z" />
+
+    <!-- frown wrinkles and eye bags -->
+    <path
+        android:strokeColor="#FF2B1D14"
+        android:strokeWidth="1.1"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M40,51 Q45,49.3 50,51.2 M58,51.2 Q63,49.3 68,51 M41,58 Q45,59.5 49,58 M59,58 Q63,59.5 67,58 M51.5,50 Q54,51.5 56.5,50" />
+
+    <!-- big bulbous nose -->
+    <path
+        android:fillColor="#FFE2A47C"
+        android:strokeColor="#FF2B1D14"
+        android:strokeWidth="1.7"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M51.5,53 Q50,60 46.5,63 Q47,69.5 54,67.8 Q61,69.5 61.5,63 Q58,60 56.5,53 Z" />
+
+    <!-- nostrils -->
+    <path
+        android:fillColor="#FF2B1D14"
+        android:pathData="M50,66 a1,0.8 0 1,0 2,0 a1,0.8 0 1,0 -2,0 Z M56,66 a1,0.8 0 1,0 2,0 a1,0.8 0 1,0 -2,0 Z" />
+
+    <!-- crooked grimace -->
+    <path
+        android:fillColor="#FF3A1212"
+        android:strokeColor="#FF2B1D14"
+        android:strokeWidth="1.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M42.5,71 Q49,68.2 57,70 Q63.5,68.8 66,73 Q60,76.5 52,75.8 Q45,75.5 42.5,71 Z" />
+
+    <!-- gappy teeth -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M46,70 H49.4 V73.4 H46 Z M53.6,69.5 H56.6 V72.8 H53.6 Z M50.3,73 H52.8 V75.6 H50.3 Z" />
+
+    <!-- droopy lower lip -->
+    <path
+        android:strokeColor="#FF2B1D14"
+        android:strokeWidth="1.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M57,75.5 Q62.5,77.5 66,73" />
 </vector>
