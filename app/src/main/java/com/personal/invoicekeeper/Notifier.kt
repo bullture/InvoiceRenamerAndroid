@@ -25,11 +25,12 @@ object Notifier {
         }
     }
 
-    /** Tapping opens the receipt list (or [intent] when given, e.g. the exported zip). */
+    /** Tapping opens the Receipts tab (or [intent] when given, e.g. the exported zip). */
     fun notify(ctx: Context, tag: String, title: String, text: String, intent: Intent? = null) {
         ensureChannel(ctx)
-        val tap = intent ?: Intent(ctx, ReceiptListActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        val tap = intent ?: Intent(ctx, MainActivity::class.java)
+            .putExtra(MainActivity.EXTRA_TAB, Tab.RECEIPTS.name)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         val pi = PendingIntent.getActivity(
             ctx, tag.hashCode(), tap,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,

@@ -174,9 +174,10 @@ object Receipts {
     enum class SaveResult { SAVED, ALREADY_SAVED }
 
     /** Save the scanned ID first, then schedule the lookup. The ID is kept whatever the API does. */
-    suspend fun addScanned(ctx: Context, receiptId: String): SaveResult {
+    suspend fun addScanned(ctx: Context, qrText: String): SaveResult {
+        val receiptId = extractReceiptId(qrText)
         val dao = AppDb.get(ctx).dao()
-        val inserted = dao.insert(Receipt(receiptId = receiptId))
+        val inserted = dao.insert(Receipt(receiptId = receiptId, qrText = qrText.trim()))
         if (inserted == -1L) return SaveResult.ALREADY_SAVED
         schedule(ctx, receiptId, delayMs = 0, wifiOnly = true, policy = ExistingWorkPolicy.REPLACE)
         return SaveResult.SAVED

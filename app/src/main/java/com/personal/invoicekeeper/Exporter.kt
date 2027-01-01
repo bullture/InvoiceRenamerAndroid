@@ -43,7 +43,7 @@ object Exporter {
                     continue
                 }
                 val pdf = try {
-                    ByteArrayOutputStream().also { ReceiptRenderer.writePdf(r.rawJson!!, it) }.toByteArray()
+                    ByteArrayOutputStream().also { ReceiptRenderer.writePdf(r.rawJson!!, r.qrText, it) }.toByteArray()
                 } catch (e: Exception) {
                     skipped += r
                     continue

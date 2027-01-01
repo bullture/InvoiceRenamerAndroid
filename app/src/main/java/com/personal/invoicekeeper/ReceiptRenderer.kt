@@ -6,13 +6,19 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.EncodeHintType
+import com.google.zxing.qrcode.QRCodeWriter
+import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import org.json.JSONObject
 import java.io.OutputStream
 import java.util.Locale
 
 /**
- * Renders an eKasa receipt JSON (the API response: {"receipt": {...}}) as a digitized receipt.
- * One layout, two targets: a Bitmap for on-screen preview and a vector PDF page for export.
+ * Renders an eKasa receipt JSON (the API response: {"receipt": {...}}) as a digitized receipt,
+ * ending with the receipt's QR code rebuilt from the scanned text.
+ * One layout, two targets: a Bitmap for on-screen preview, and A4 PDF pages with the receipt
+ * centred like a paper slip (long receipts continue on the next page). PDF text and the QR stay vector.
  *
  * Field semantics observed from a sample response (not checked against the official spec):
  *  - items[].price is the LINE TOTAL; unit price = price / quantity.
@@ -22,11 +28,19 @@ import java.util.Locale
  */
 object ReceiptRenderer {
 
-    private const val WIDTH = 576f         // layout units: 80 mm thermal paper at 203 dpi
-    private const val PDF_WIDTH_PT = 227f  // 80 mm in PDF points (1 pt = 1/72 in)
+    // Layout units: 80 mm thermal paper at 203 dpi.
+    private const val WIDTH = 576f
     private const val MARGIN = 24f
     private const val TEXT_SIZE = 22f
     private const val LINE_H = 30f
+    private const val QR_SIZE = 260f
+
+    // PDF: A4 in points, receipt 80 mm wide.
+    private const val A4_W = 595
+    private const val A4_H = 842
+    private const val SLIP_W_PT = 227f
+    private const val PAGE_MARGIN_PT = 40f
+
     private val SK = Locale("sk", "SK")
 
     private enum class Align { LEFT, CENTER }
@@ -37,63 +51,115 @@ object ReceiptRenderer {
         val align: Align = Align.LEFT,
         val rule: Boolean = false,      // dashed separator line
         val gap: Boolean = false,       // empty spacing row
-    )
+        val qr: String? = null,         // QR code block
+    ) {
+        val height: Float get() = if (qr != null) QR_SIZE + LINE_H else LINE_H
+    }
 
     /** Screen preview, 576 px wide. */
-    fun renderBitmap(json: String): Bitmap {
-        val rows = buildRows(JSONObject(json).getJSONObject("receipt"))
-        val bmp = Bitmap.createBitmap(WIDTH.toInt(), heightOf(rows).toInt(), Bitmap.Config.ARGB_8888)
+    fun renderBitmap(json: String, qrText: String?): Bitmap {
+        val rows = buildRows(JSONObject(json).getJSONObject("receipt"), qrText)
+        val h = MARGIN * 2 + rows.sumOf { it.height.toDouble() }.toFloat()
+        val bmp = Bitmap.createBitmap(WIDTH.toInt(), h.toInt(), Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         c.drawColor(Color.WHITE)
-        draw(c, rows)
+        drawRows(c, rows, MARGIN)
         return bmp
     }
 
-    /** One-page PDF, 80 mm wide and as tall as the receipt; text stays vector and searchable. */
-    fun writePdf(json: String, out: OutputStream) {
-        val rows = buildRows(JSONObject(json).getJSONObject("receipt"))
-        val scale = PDF_WIDTH_PT / WIDTH
-        val heightPt = Math.ceil((heightOf(rows) * scale).toDouble()).toInt()
+    /** A4 pages, receipt centred horizontally (and vertically when it fits on one page). */
+    fun writePdf(json: String, qrText: String?, out: OutputStream) {
+        val rows = buildRows(JSONObject(json).getJSONObject("receipt"), qrText)
+        val scale = SLIP_W_PT / WIDTH
+        val usable = (A4_H - 2 * PAGE_MARGIN_PT) / scale - 2 * MARGIN   // layout units per page for rows
+
+        // split rows into pages without cutting a row (or the QR block) in half
+        val pages = ArrayList<List<Row>>()
+        var current = ArrayList<Row>()
+        var used = 0f
+        for (r in rows) {
+            if (used + r.height > usable && current.isNotEmpty()) {
+                pages += current
+                current = ArrayList()
+                used = 0f
+            }
+            current += r
+            used += r.height
+        }
+        if (current.isNotEmpty()) pages += current
+
+        val border = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE; strokeWidth = 1.5f; color = Color.rgb(200, 200, 200)
+        }
         val doc = PdfDocument()
         try {
-            val page = doc.startPage(PdfDocument.PageInfo.Builder(PDF_WIDTH_PT.toInt(), heightPt, 1).create())
-            page.canvas.scale(scale, scale)
-            draw(page.canvas, rows)
-            doc.finishPage(page)
+            for ((i, pageRows) in pages.withIndex()) {
+                val page = doc.startPage(PdfDocument.PageInfo.Builder(A4_W, A4_H, i + 1).create())
+                val c = page.canvas
+                val slipH = (MARGIN * 2 + pageRows.sumOf { it.height.toDouble() }.toFloat()) * scale
+                val left = (A4_W - SLIP_W_PT) / 2f
+                val top = if (pages.size == 1) (A4_H - slipH) / 2f else PAGE_MARGIN_PT
+                c.save()
+                c.translate(left, top)
+                c.scale(scale, scale)
+                c.drawRect(0f, 0f, WIDTH, slipH / scale, border) // thin outline, like a paper slip
+                drawRows(c, pageRows, MARGIN)
+                c.restore()
+                doc.finishPage(page)
+            }
             doc.writeTo(out)
         } finally {
             doc.close()
         }
     }
 
-    private fun heightOf(rows: List<Row>) = MARGIN * 2 + rows.size * LINE_H
-
-    private fun draw(c: Canvas, rows: List<Row>) {
+    private fun drawRows(c: Canvas, rows: List<Row>, startY: Float) {
         val regular = paint(false)
         val bold = paint(true)
-        var y = MARGIN + LINE_H - 8f
         val maxW = WIDTH - 2 * MARGIN
+        var top = startY
         for (row in rows) {
+            val baseline = top + LINE_H - 8f
             when {
                 row.gap -> {}
+                row.qr != null -> drawQr(c, row.qr, (WIDTH - QR_SIZE) / 2f, top + LINE_H / 2f, QR_SIZE)
                 row.rule -> {
                     val dash = "-".repeat((maxW / regular.measureText("-")).toInt())
-                    c.drawText(dash, MARGIN, y, regular)
+                    c.drawText(dash, MARGIN, baseline, regular)
                 }
                 else -> {
                     val p = if (row.bold) bold else regular
                     val rightW = if (row.right.isEmpty()) 0f else p.measureText(row.right) + 12f
-                    val left = fit(row.left, p, maxW - rightW)
-                    val x = if (row.align == Align.CENTER) (WIDTH - p.measureText(left)) / 2f else MARGIN
-                    c.drawText(left, x, y, p)
-                    if (row.right.isNotEmpty()) c.drawText(row.right, WIDTH - MARGIN - p.measureText(row.right), y, p)
+                    val text = fit(row.left, p, maxW - rightW)
+                    val x = if (row.align == Align.CENTER) (WIDTH - p.measureText(text)) / 2f else MARGIN
+                    c.drawText(text, x, baseline, p)
+                    if (row.right.isNotEmpty()) c.drawText(row.right, WIDTH - MARGIN - p.measureText(row.right), baseline, p)
                 }
             }
-            y += LINE_H
+            top += row.height
         }
     }
 
-    private fun buildRows(r: JSONObject): List<Row> {
+    /** Draws the QR as filled squares, so it stays sharp (vector) in the PDF. */
+    private fun drawQr(c: Canvas, text: String, x: Float, y: Float, size: Float) {
+        val matrix = try {
+            QRCodeWriter().encode(
+                text, BarcodeFormat.QR_CODE, 0, 0,
+                mapOf(EncodeHintType.MARGIN to 0, EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M),
+            )
+        } catch (e: Exception) {
+            return
+        }
+        val n = matrix.width
+        val cell = size / n
+        val p = Paint().apply { color = Color.BLACK; style = Paint.Style.FILL; isAntiAlias = false }
+        for (row in 0 until n) for (col in 0 until n) {
+            // slight overlap avoids hairline gaps between modules in some PDF viewers
+            if (matrix.get(col, row)) c.drawRect(x + col * cell, y + row * cell, x + (col + 1) * cell + 0.3f, y + (row + 1) * cell + 0.3f, p)
+        }
+    }
+
+    private fun buildRows(r: JSONObject, qrText: String?): List<Row> {
         val rows = mutableListOf<Row>()
         fun center(t: String, b: Boolean = false) { if (t.isNotBlank()) rows += Row(t, bold = b, align = Align.CENTER) }
         fun joined(vararg parts: String) = parts.filter { it.isNotBlank() }.joinToString(" ")
@@ -142,7 +208,7 @@ object ReceiptRenderer {
             rows += Row(rule = true)
         }
 
-        // Footer: date, receipt number, cash register, OKP, receipt ID.
+        // Footer: date, receipt number, cash register, OKP, receipt ID, then the QR.
         rows += Row("Dátum:", r.optStr("issueDate"))
         rows += Row("Doklad č.:", r.optStr("receiptNumber"))
         rows += Row("Pokladnica:", r.optStr("cashRegisterCode"))
@@ -150,6 +216,9 @@ object ReceiptRenderer {
         r.optStr("okp").chunked(24).forEach { rows += Row(it) }
         rows += Row("ID:")
         r.optStr("receiptId").chunked(24).forEach { rows += Row(it) }
+
+        val qr = qrText?.takeIf { it.isNotBlank() } ?: r.optStr("receiptId").takeIf { it.isNotBlank() }
+        if (qr != null) rows += Row(qr = qr)
         return rows
     }
 

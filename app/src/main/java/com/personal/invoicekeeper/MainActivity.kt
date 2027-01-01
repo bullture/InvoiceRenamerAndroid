@@ -1,382 +1,122 @@
 package com.personal.invoicekeeper
 
 import android.Manifest
-import android.app.Activity
-import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
-import android.provider.DocumentsContract
-import android.text.InputType
-import android.text.TextUtils
-import android.view.Gravity
-import android.view.View
-import android.view.ViewGroup
-import android.widget.BaseAdapter
-import android.widget.Button
-import android.widget.EditText
-import android.widget.LinearLayout
-import android.widget.ListView
-import android.widget.TextView
-import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
-import kotlinx.coroutines.runBlocking
-import java.util.concurrent.Executors
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
-@Suppress("DEPRECATION")
-class MainActivity : Activity() {
+enum class Tab(val label: String, val icon: ImageVector) {
+    SCAN("Scan", AppIcons.Qr),
+    RECEIPTS("Receipts", AppIcons.Receipt),
+    INVOICES("Invoices", AppIcons.Folder),
+}
 
-    private val REQ_FOLDER = 1
-    private val REQ_NOTIFY = 2
+/**
+ * Single activity. Scan is the start screen; Receipts and Invoices (the PDF renamer) are tabs.
+ * Notifications open the Receipts tab via [EXTRA_TAB].
+ */
+class MainActivity : ComponentActivity() {
 
-    private lateinit var config: ConfigManager
-    private lateinit var folderText: TextView
-    private lateinit var summary: TextView
-    private lateinit var list: ListView
-    private lateinit var rowAdapter: RowAdapter
-    private val allButtons = ArrayList<Button>()
+    companion object {
+        const val EXTRA_TAB = "tab"
+    }
 
-    private var treeUri: Uri? = null
-    private var busy = false
-    private val executor = Executors.newSingleThreadExecutor()
-    private val ui = Handler(Looper.getMainLooper())
+    private val tab = mutableStateOf(Tab.SCAN)
 
-    // ------------------------------------------------------------------
-    // start-up
-    // ------------------------------------------------------------------
+    private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         PDFBoxResourceLoader.init(applicationContext)
+        tab.value = savedInstanceState?.getString(EXTRA_TAB)?.let { runCatching { Tab.valueOf(it) }.getOrNull() }
+            ?: tabFrom(intent) ?: Tab.SCAN
 
-        // company -> category list, shared with the receipt categories
-        config = loadConfig(this)
-
-        buildUi()
-
-        // receipts: notification channel + permission, and re-queue lookups that were pending
         Notifier.ensureChannel(this)
         if (Build.VERSION.SDK_INT >= 33 &&
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
-            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_NOTIFY)
+            askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
-        executor.execute { runBlocking { Receipts.resumePending(applicationContext) } }
+        // re-queue lookups that were pending when the app was last closed
+        lifecycleScope.launch(Dispatchers.IO) { Receipts.resumePending(applicationContext) }
 
-        // Re-open the folder used last time
-        val saved = getSharedPreferences("prefs", MODE_PRIVATE).getString("folder", null)
-        if (saved != null) {
-            val uri = Uri.parse(saved)
-            val stillAllowed = contentResolver.persistedUriPermissions.any {
-                it.uri == uri && it.isReadPermission && it.isWritePermission
-            }
-            if (stillAllowed) {
-                treeUri = uri
-                showFolder()
-                startRun(false)
+        setContent {
+            AppTheme {
+                AppRoot(current = tab.value, onSelect = { tab.value = it })
             }
         }
     }
 
-    override fun onResume() {
-        super.onResume()
-        config.load() // receipt categories may have changed the shared list
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        tabFrom(intent)?.let { tab.value = it }
     }
 
-    // ------------------------------------------------------------------
-    // UI
-    // ------------------------------------------------------------------
-
-    private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
-
-    private fun makeButton(label: String, action: () -> Unit): Button {
-        val b = Button(this)
-        b.text = label
-        b.isAllCaps = false
-        b.setOnClickListener { action() }
-        return b
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(EXTRA_TAB, tab.value.name)
     }
 
-    private fun buildUi() {
-        val root = LinearLayout(this)
-        root.orientation = LinearLayout.VERTICAL
-        root.setPadding(dp(8), dp(8), dp(8), dp(8))
+    private fun tabFrom(i: Intent?): Tab? = i?.getStringExtra(EXTRA_TAB)?.let { runCatching { Tab.valueOf(it) }.getOrNull() }
+}
 
-        // top row: folder
-        val top = LinearLayout(this)
-        top.orientation = LinearLayout.HORIZONTAL
-        top.gravity = Gravity.CENTER_VERTICAL
-        val pick = makeButton("Select folder") { pickFolder() }
-        folderText = TextView(this)
-        folderText.text = "No folder selected"
-        folderText.maxLines = 2
-        folderText.ellipsize = TextUtils.TruncateAt.MIDDLE
-        folderText.setPadding(dp(8), 0, 0, 0)
-        top.addView(pick)
-        top.addView(folderText, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        root.addView(top)
+@Composable
+fun AppRoot(current: Tab, onSelect: (Tab) -> Unit) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val dao = remember { AppDb.get(ctx).dao() }
+    val receipts by dao.observeAll().collectAsState(initial = emptyList())
+    val rules by dao.observeRules().collectAsState(initial = emptyList())
+    val ruleMap = remember(rules) { rules.associateBy { it.ico } }
 
-        // file list
-        rowAdapter = RowAdapter()
-        list = ListView(this)
-        list.setAdapter(rowAdapter)
-        root.addView(list, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-
-        // summary
-        summary = TextView(this)
-        summary.text = "Select a folder to list its files."
-        summary.setPadding(dp(4), dp(6), dp(4), dp(6))
-        root.addView(summary)
-
-        // buttons, two rows
-        val row1 = LinearLayout(this)
-        row1.orientation = LinearLayout.HORIZONTAL
-        val row2 = LinearLayout(this)
-        row2.orientation = LinearLayout.HORIZONTAL
-
-        val preview = makeButton("Preview") { startRun(false) }
-        val rename = makeButton("Rename") { startRun(true) }
-        val undo = makeButton("Undo last") { undoLast() }
-        val cats = makeButton("Categories...") { openCategories() }
-        val receipts = makeButton("Receipts...") { startActivity(Intent(this, ReceiptListActivity::class.java)) }
-
-        for (b in listOf(preview, rename, undo)) {
-            row1.addView(b, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        }
-        for (b in listOf(receipts, cats)) {
-            row2.addView(b, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        }
-        allButtons.addAll(listOf(preview, rename, undo, cats, receipts))
-
-        root.addView(row1)
-        root.addView(row2)
-        setContentView(root)
-    }
-
-    private inner class RowAdapter : BaseAdapter() {
-        val rows = ArrayList<Row>()
-
-        override fun getCount(): Int = rows.size
-        override fun getItem(position: Int): Any = rows[position]
-        override fun getItemId(position: Int): Long = position.toLong()
-
-        override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
-            val tv: TextView
-            if (convertView is TextView) {
-                tv = convertView
-            } else {
-                tv = TextView(this@MainActivity)
-                tv.setPadding(dp(6), dp(5), dp(6), dp(5))
-                tv.textSize = 13f
-            }
-            val r = rows[position]
-            val sb = StringBuilder()
-            sb.append(r.status).append("   ").append(r.original)
-            if (r.newName.isNotEmpty() && r.newName != r.original) sb.append("\n-> ").append(r.newName)
-            if (r.note.isNotEmpty()) sb.append("\n(").append(r.note).append(")")
-            tv.text = sb.toString()
-            tv.setTextColor(colorFor(r.status))
-            return tv
-        }
-
-        private fun colorFor(status: String): Int = when (status) {
-            "SKIPPED" -> 0xFFB00020.toInt()
-            "RENAMED" -> 0xFF1B7F3B.toInt()
-            "WILL RENAME" -> 0xFF1B5FBF.toInt()
-            else -> 0xFF555555.toInt()
-        }
-    }
-
-    private fun setBusy(b: Boolean) {
-        busy = b
-        for (button in allButtons) button.isEnabled = !b
-    }
-
-    private fun toast(msg: String) {
-        Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
-    }
-
-    private fun showMessage(title: String, msg: String) {
-        AlertDialog.Builder(this).setTitle(title).setMessage(msg).setPositiveButton("OK", null).show()
-    }
-
-    // ------------------------------------------------------------------
-    // folder
-    // ------------------------------------------------------------------
-
-    private fun pickFolder() {
-        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
-        intent.addFlags(
-            Intent.FLAG_GRANT_READ_URI_PERMISSION or
-                Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
-                Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION or
-                Intent.FLAG_GRANT_PREFIX_URI_PERMISSION
-        )
-        startActivityForResult(intent, REQ_FOLDER)
-    }
-
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode != REQ_FOLDER || resultCode != RESULT_OK) return
-        val uri = data?.data ?: return
-        try {
-            contentResolver.takePersistableUriPermission(
-                uri,
-                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-            )
-        } catch (e: Exception) {
-            showMessage("Folder", "Could not get permanent access to this folder:\n${e.message}")
-            return
-        }
-        getSharedPreferences("prefs", MODE_PRIVATE).edit().putString("folder", uri.toString()).apply()
-        treeUri = uri
-        showFolder()
-        startRun(false) // list the files right away
-    }
-
-    private fun showFolder() {
-        val uri = treeUri ?: return
-        folderText.text = Uri.decode(DocumentsContract.getTreeDocumentId(uri))
-    }
-
-    // ------------------------------------------------------------------
-    // preview / rename
-    // ------------------------------------------------------------------
-
-    private fun startRun(apply: Boolean) {
-        val uri = treeUri
-        if (uri == null) {
-            toast("Select a folder first.")
-            return
-        }
-        if (busy) return
-
-        setBusy(true)
-        rowAdapter.rows.clear()
-        rowAdapter.notifyDataSetChanged()
-        summary.text = "Working..."
-
-        executor.execute {
-            try {
-                val res = processFolder(
-                    this@MainActivity, uri, apply, config,
-                    { row ->
-                        ui.post {
-                            rowAdapter.rows.add(row)
-                            rowAdapter.notifyDataSetChanged()
-                        }
-                    },
-                    { i, n -> ui.post { summary.text = "Working... $i / $n" } }
-                )
-                ui.post {
-                    val verb = if (apply) "Renamed" else "Will rename"
-                    summary.text = "Total: ${res.total}   $verb: ${res.renamed}   " +
-                        "Already OK: ${res.ok}   Skipped: ${res.skipped}"
-                    setBusy(false)
-                }
-            } catch (e: Throwable) {
-                ui.post {
-                    summary.text = "Error."
-                    setBusy(false)
-                    showMessage("Error", e.message ?: e.toString())
+    // Insets: the bottom bar handles the navigation bar, each screen's top bar the status bar.
+    Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        bottomBar = {
+            NavigationBar {
+                for (t in Tab.values()) {
+                    NavigationBarItem(
+                        selected = current == t,
+                        onClick = { onSelect(t) },
+                        icon = { Icon(t.icon, contentDescription = null) },
+                        label = { Text(t.label) },
+                    )
                 }
             }
-        }
-    }
-
-    // ------------------------------------------------------------------
-    // undo
-    // ------------------------------------------------------------------
-
-    private fun undoLast() {
-        val data = UndoLog.load(this)
-        if (data == null) {
-            showMessage("Undo", "Nothing to undo.")
-            return
-        }
-        AlertDialog.Builder(this)
-            .setTitle("Undo last run")
-            .setMessage("Restore the original names of ${data.renames.size} file(s) renamed on ${data.time}?")
-            .setPositiveButton("Undo") { _, _ ->
-                setBusy(true)
-                summary.text = "Restoring..."
-                executor.execute {
-                    try {
-                        val (restored, failed) = UndoLog.undo(this@MainActivity, data)
-                        ui.post {
-                            setBusy(false)
-                            var msg = "Restored: $restored"
-                            if (failed > 0) msg += "\nCould not restore: $failed (file moved, missing or name in use)"
-                            showMessage("Undo", msg)
-                            startRun(false)
-                        }
-                    } catch (e: Throwable) {
-                        ui.post {
-                            setBusy(false)
-                            showMessage("Undo", e.message ?: e.toString())
-                        }
-                    }
-                }
+        },
+    ) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding)) {
+            when (current) {
+                Tab.SCAN -> ScanScreen(receipts, ruleMap, onOpenReceipts = { onSelect(Tab.RECEIPTS) })
+                Tab.RECEIPTS -> ReceiptsScreen(receipts, ruleMap)
+                Tab.INVOICES -> InvoicesScreen()
             }
-            .setNegativeButton("Cancel", null)
-            .show()
-    }
-
-    // ------------------------------------------------------------------
-    // categories
-    // ------------------------------------------------------------------
-
-    private fun openCategories() {
-        config.load()
-        val entries = config.snapshot().entries.sortedWith(
-            compareBy<Map.Entry<String, String>>({ it.value != DEFAULT_USAGE }, { it.key.lowercase() })
-        )
-        if (entries.isEmpty()) {
-            showMessage("Categories", "No companies yet. They appear after the first Preview.")
-            return
         }
-        val labels = entries.map { it.key + "  ->  " + it.value }.toTypedArray()
-        AlertDialog.Builder(this)
-            .setTitle("Categories (tap to change)")
-            .setItems(labels) { _, which -> chooseCategory(entries[which].key) }
-            .setNegativeButton("Close", null)
-            .show()
-    }
-
-    private fun chooseCategory(company: String) {
-        val usages = config.usages()
-        val items = (usages + "+ New category...").toTypedArray()
-        AlertDialog.Builder(this)
-            .setTitle(company)
-            .setItems(items) { _, which ->
-                if (which < usages.size) {
-                    config.setUsage(company, usages[which])
-                    openCategories()
-                } else {
-                    askNewCategory(company)
-                }
-            }
-            .setNegativeButton("Cancel") { _, _ -> openCategories() }
-            .show()
-    }
-
-    private fun askNewCategory(company: String) {
-        val input = EditText(this)
-        input.inputType = InputType.TYPE_CLASS_TEXT
-        input.hint = "category name"
-        AlertDialog.Builder(this)
-            .setTitle("New category for $company")
-            .setView(input)
-            .setPositiveButton("Set") { _, _ ->
-                val name = input.text.toString().trim()
-                if (name.isNotEmpty()) config.setUsage(company, name)
-                openCategories()
-            }
-            .setNegativeButton("Cancel") { _, _ -> openCategories() }
-            .show()
     }
 }

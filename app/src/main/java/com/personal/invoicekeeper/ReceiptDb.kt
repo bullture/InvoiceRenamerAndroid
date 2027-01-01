@@ -11,6 +11,8 @@ import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Update
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 object Status {
@@ -46,6 +48,8 @@ data class Receipt(
     val rawJson: String? = null,
     /** Manual per-receipt category; overrides the store rule. */
     val category: String? = null,
+    /** Exact scanned QR text, used to rebuild the QR in the PDF (null for rows saved before v2). */
+    val qrText: String? = null,
 ) {
     /** Date used for sorting and grouping: purchase time once known, scan time before that. */
     val sortTime: Long get() = issuedAt ?: scannedAt
@@ -96,7 +100,14 @@ interface ReceiptDao {
     suspend fun putRule(rule: StoreRule)
 }
 
-@Database(entities = [Receipt::class, StoreRule::class], version = 1, exportSchema = false)
+/** v2 adds the scanned QR text. */
+val MIGRATION_1_2 = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE receipts ADD COLUMN qrText TEXT")
+    }
+}
+
+@Database(entities = [Receipt::class, StoreRule::class], version = 2, exportSchema = false)
 abstract class AppDb : RoomDatabase() {
     abstract fun dao(): ReceiptDao
 
@@ -105,6 +116,7 @@ abstract class AppDb : RoomDatabase() {
 
         fun get(ctx: Context): AppDb = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(ctx.applicationContext, AppDb::class.java, "receipts.db")
+                .addMigrations(MIGRATION_1_2)
                 .build().also { instance = it }
         }
     }

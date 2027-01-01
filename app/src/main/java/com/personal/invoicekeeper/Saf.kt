@@ -68,7 +68,7 @@ object Saf {
 // PROCESSING
 // ============================================================================
 
-class Row(val status: String, val original: String, val newName: String, val note: String)
+class FileRow(val status: String, val original: String, val newName: String, val note: String)
 
 class RunResult {
     var total = 0
@@ -87,7 +87,7 @@ fun processFolder(
     treeUri: Uri,
     apply: Boolean,
     config: ConfigManager,
-    onRow: (Row) -> Unit,
+    onRow: (FileRow) -> Unit,
     onProgress: (Int, Int) -> Unit
 ): RunResult {
     val resolver = ctx.contentResolver
@@ -110,14 +110,14 @@ fun processFolder(
         val stem = analysis.stem
         if (stem == null) {
             result.skipped++
-            onRow(Row("SKIPPED", doc.name, "", analysis.note))
+            onRow(FileRow("SKIPPED", doc.name, "", analysis.note))
             continue
         }
 
         val fileStem = doc.name.substring(0, doc.name.length - 4)
         if (isAlreadyNamed(fileStem, stem)) {
             result.ok++
-            onRow(Row("ALREADY OK", doc.name, doc.name, ""))
+            onRow(FileRow("ALREADY OK", doc.name, doc.name, ""))
             continue
         }
 
@@ -127,7 +127,7 @@ fun processFolder(
         if (apply) {
             if (!Saf.rename(resolver, doc, newName)) {
                 result.skipped++
-                onRow(Row("SKIPPED", doc.name, "", "rename failed"))
+                onRow(FileRow("SKIPPED", doc.name, "", "rename failed"))
                 continue
             }
             result.done.add(Pair(doc.name, newName))
@@ -136,7 +136,7 @@ fun processFolder(
         taken.remove(doc.name.lowercase())
         taken.add(newName.lowercase())
         result.renamed++
-        onRow(Row(if (apply) "RENAMED" else "WILL RENAME", doc.name, newName, note))
+        onRow(FileRow(if (apply) "RENAMED" else "WILL RENAME", doc.name, newName, note))
     }
 
     if (apply && result.done.isNotEmpty()) UndoLog.save(ctx, treeUri, result.done)
