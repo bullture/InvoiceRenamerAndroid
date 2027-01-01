@@ -188,10 +188,10 @@ fun parseCompany(text: String): String? {
 class Analysis(val stem: String?, val note: String)
 
 fun analyseText(text: String, config: ConfigManager): Analysis {
-    if (text.isBlank()) return Analysis(null, "no text in PDF")
-    val date = parseDate(text) ?: return Analysis(null, "date not found")
-    val sum = parseSum(text) ?: return Analysis(null, "amount not found")
-    val company = parseCompany(text) ?: return Analysis(null, "company not found")
+    if (text.isBlank()) return Analysis(null, Texts.noteNoText)
+    val date = parseDate(text) ?: return Analysis(null, Texts.noteNoDate)
+    val sum = parseSum(text) ?: return Analysis(null, Texts.noteNoAmount)
+    val company = parseCompany(text) ?: return Analysis(null, Texts.noteNoCompany)
     val usage = cleanUsage(config.getUsage(company))
     return Analysis(buildStem(date, sum, company, usage), "")
 }

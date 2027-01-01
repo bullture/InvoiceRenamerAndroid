@@ -149,7 +149,7 @@ fun ScanScreen(receipts: List<Receipt>, rules: Map<String, StoreRule>, onOpenRec
             if (text != null) {
                 handle(text)
             } else {
-                imageError = if (err != null) "Couldn't read that image." else "No QR code found in that image."
+                imageError = if (err != null) Texts.imageUnreadable else Texts.imageNoQr
             }
         }
     }
@@ -171,8 +171,8 @@ fun ScanScreen(receipts: List<Receipt>, rules: Map<String, StoreRule>, onOpenRec
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text("Scan receipt", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                Text("Point at the QR code on the receipt", color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.bodyMedium)
+                Text(Texts.scanTitle, color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                Text(Texts.scanHint, color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.bodyMedium)
             }
             if (hasCamera) {
                 IconButton(
@@ -181,7 +181,7 @@ fun ScanScreen(receipts: List<Receipt>, rules: Map<String, StoreRule>, onOpenRec
                         containerColor = if (torch) Color.White else Color.White.copy(alpha = 0.18f),
                         contentColor = if (torch) Color.Black else Color.White,
                     ),
-                ) { Icon(AppIcons.Bolt, contentDescription = "Torch") }
+                ) { Icon(AppIcons.Bolt, contentDescription = Texts.torch) }
             }
         }
 
@@ -211,7 +211,7 @@ fun ScanScreen(receipts: List<Receipt>, rules: Map<String, StoreRule>, onOpenRec
                 FilledTonalButton(onClick = { pickImage.launch("image/*") }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
                     Icon(AppIcons.Image, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("From image")
+                    Text(Texts.fromImage)
                 }
             }
         }
@@ -234,9 +234,9 @@ private fun ResultCard(outcome: ScanOutcome, receipt: Receipt?, rules: Map<Strin
                 Spacer(Modifier.width(12.dp))
                 val title = when {
                     receipt != null && status == Status.FETCHED -> displayName(receipt, receipt.ico?.let { rules[it] })
-                    status == Status.FAILED -> "Lookup failed"
-                    outcome.alreadySaved -> "Already saved"
-                    else -> "Receipt saved"
+                    status == Status.FAILED -> Texts.scanLookupFailed
+                    outcome.alreadySaved -> Texts.scanAlreadySaved
+                    else -> Texts.scanSaved
                 }
                 Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                 if (receipt != null && status == Status.FETCHED) {
@@ -245,16 +245,16 @@ private fun ResultCard(outcome: ScanOutcome, receipt: Receipt?, rules: Map<Strin
             }
             Spacer(Modifier.height(8.dp))
             val body = when {
-                receipt == null -> "Saving…"
-                receipt.status == Status.FETCHED -> "Found and stored on this phone."
-                receipt.status == Status.FAILED -> failLabel(receipt) + ". The ID is saved; retry it from Receipts."
-                else -> "ID saved. ${pendingLabel(receipt)}. You'll get a notification."
+                receipt == null -> Texts.scanSaving
+                receipt.status == Status.FETCHED -> Texts.scanFound
+                receipt.status == Status.FAILED -> Texts.scanFailedBody(failLabel(receipt))
+                else -> Texts.scanPendingBody(pendingLabel(receipt))
             }
             Text(body, style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
             Spacer(Modifier.height(16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(onClick = onOpen, modifier = Modifier.weight(1f)) { Text("Open receipts") }
-                Button(onClick = onNext, modifier = Modifier.weight(1f)) { Text("Scan next") }
+                OutlinedButton(onClick = onOpen, modifier = Modifier.weight(1f)) { Text(Texts.openReceipts) }
+                Button(onClick = onNext, modifier = Modifier.weight(1f)) { Text(Texts.scanNext) }
             }
         }
     }
@@ -269,21 +269,21 @@ private fun InvalidCard(scanned: String, onAgain: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Filled.Warning, null, tint = cs.error)
                 Spacer(Modifier.width(12.dp))
-                Text("Not a valid receipt QR code", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(Texts.invalidTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             }
             Spacer(Modifier.height(8.dp))
             Text(
-                "A receipt ID looks like O-D56F0322…62D1D8A (O- and 32 characters). This code wasn't saved.",
+                Texts.invalidBody,
                 style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant,
             )
             Spacer(Modifier.height(10.dp))
             Text(
-                "Scanned: " + if (scanned.length > 60) scanned.take(60) + "…" else scanned,
+                Texts.invalidScanned(if (scanned.length > 60) scanned.take(60) + "…" else scanned),
                 style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant,
                 modifier = Modifier.fillMaxWidth().background(cs.surfaceVariant, RoundedCornerShape(10.dp)).padding(10.dp),
             )
             Spacer(Modifier.height(16.dp))
-            Button(onClick = onAgain, modifier = Modifier.fillMaxWidth()) { Text("Scan again") }
+            Button(onClick = onAgain, modifier = Modifier.fillMaxWidth()) { Text(Texts.scanAgain) }
         }
     }
 }
@@ -293,10 +293,10 @@ private fun NoCameraHint(onGrant: () -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Icon(AppIcons.Qr, null, tint = Color.White, modifier = Modifier.size(56.dp))
         Spacer(Modifier.height(16.dp))
-        Text("Camera access is needed to scan", color = Color.White, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-        Text("Or use 'From image' below.", color = Color.White.copy(alpha = 0.7f), textAlign = TextAlign.Center)
+        Text(Texts.cameraNeeded, color = Color.White, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+        Text(Texts.cameraOrImage, color = Color.White.copy(alpha = 0.7f), textAlign = TextAlign.Center)
         Spacer(Modifier.height(16.dp))
-        Button(onClick = onGrant) { Text("Allow camera") }
+        Button(onClick = onGrant) { Text(Texts.allowCamera) }
     }
 }
 

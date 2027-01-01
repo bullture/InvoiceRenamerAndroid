@@ -17,8 +17,8 @@ object Notifier {
             val nm = ctx.getSystemService(NotificationManager::class.java)
             if (nm.getNotificationChannel(CHANNEL) == null) {
                 nm.createNotificationChannel(
-                    NotificationChannel(CHANNEL, "Receipts", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                        description = "Receipt lookups and exports"
+                    NotificationChannel(CHANNEL, Texts.channelName, NotificationManager.IMPORTANCE_DEFAULT).apply {
+                        description = Texts.channelDescription
                     }
                 )
             }

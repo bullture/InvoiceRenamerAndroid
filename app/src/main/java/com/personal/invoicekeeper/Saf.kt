@@ -104,7 +104,7 @@ fun processFolder(
         val analysis = try {
             analyseText(normalizeText(Saf.readPdfText(resolver, doc.uri)), config)
         } catch (e: Throwable) {
-            Analysis(null, "cannot read PDF (${e.message})")
+            Analysis(null, Texts.noteCannotRead(e.message))
         }
 
         val stem = analysis.stem
@@ -122,12 +122,12 @@ fun processFolder(
         }
 
         val newName = uniqueName(stem, taken)
-        val note = if (newName != "$stem.pdf") "duplicate name, suffix added" else ""
+        val note = if (newName != "$stem.pdf") Texts.noteSuffix else ""
 
         if (apply) {
             if (!Saf.rename(resolver, doc, newName)) {
                 result.skipped++
-                onRow(FileRow("SKIPPED", doc.name, "", "rename failed"))
+                onRow(FileRow("SKIPPED", doc.name, "", Texts.noteRenameFailed))
                 continue
             }
             result.done.add(Pair(doc.name, newName))

@@ -122,11 +122,11 @@ fun looksLikeReceiptId(id: String): Boolean = ID_PATTERN.matches(id)
 // Store names, categories, file names
 // ============================================================================
 
-const val UNCATEGORIZED = "Uncategorized"
+val UNCATEGORIZED get() = Texts.uncategorized
 
 /** Name shown in the list: the user's short name if set, else the legal name. */
 fun displayName(r: Receipt, rule: StoreRule?): String =
-    rule?.shortName ?: r.storeName ?: if (r.status == Status.PENDING) "Pending" else "Unknown store"
+    rule?.shortName ?: r.storeName ?: if (r.status == Status.PENDING) Texts.pendingName else Texts.unknownStore
 
 /**
  * Category: manual pick, then the IČO rule, then the renamer's company list
@@ -284,13 +284,13 @@ class FetchWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx,
                 )
                 val rule = info?.ico?.let { dao.rule(it) }
                 val name = rule?.shortName ?: info?.storeName ?: id
-                Notifier.notify(applicationContext, id, "Receipt found", "$name · ${formatCents(info?.totalCents)}")
+                Notifier.notify(applicationContext, id, Texts.notifFound, "$name · ${formatCents(info?.totalCents)}")
             }
             Lookup.NotFound -> {
                 dao.update(r.copy(status = Status.FAILED, failReason = FailReason.NOT_FOUND, nextRetryAt = null))
                 Notifier.notify(
-                    applicationContext, id, "Receipt not found",
-                    "The ID is saved. Check it or rescan, then retry from the list.",
+                    applicationContext, id, Texts.notifNotFound,
+                    Texts.notifNotFoundBody,
                 )
             }
             is Lookup.Error -> {
@@ -298,8 +298,8 @@ class FetchWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx,
                 if (tries >= MAX_TRIES) {
                     dao.update(r.copy(status = Status.FAILED, failReason = FailReason.NO_RESPONSE, tries = tries, nextRetryAt = null))
                     Notifier.notify(
-                        applicationContext, id, "Receipt lookup failed",
-                        "No response after $MAX_TRIES tries (${res.message}). The ID is saved; retry from the list.",
+                        applicationContext, id, Texts.notifFailed,
+                        Texts.notifFailedBody(MAX_TRIES, res.message),
                     )
                 } else {
                     val next = System.currentTimeMillis() + RETRY_DELAY_MS
@@ -319,20 +319,19 @@ fun pendingLabel(r: Receipt, now: Long = System.currentTimeMillis()): String {
     val attempt = r.tries + 1
     val next = r.nextRetryAt
     return when {
-        next == null -> "Try $attempt/$MAX_TRIES · waiting for ${if (r.tries == 0) "Wi-Fi" else "network"}"
+        next == null -> Texts.tryWaiting(attempt, MAX_TRIES, wifi = r.tries == 0)
         else -> {
             val mins = ((next - now) / 60_000L).coerceAtLeast(0)
-            val whenText = if (mins >= 55) "~1 h" else if (mins == 0L) "a moment" else "~$mins min"
-            val what = if (attempt >= MAX_TRIES) "last retry" else "next retry"
-            "Try $attempt/$MAX_TRIES · $what in $whenText"
+            val whenText = if (mins >= 55) Texts.inAboutHour else if (mins == 0L) Texts.inMoment else Texts.inMinutes(mins)
+            Texts.tryNext(attempt, MAX_TRIES, last = attempt >= MAX_TRIES, inText = whenText)
         }
     }
 }
 
 fun failLabel(r: Receipt): String = when (r.failReason) {
-    FailReason.NOT_FOUND -> "Failed · not found"
-    FailReason.INVALID -> "Invalid ID"
-    else -> "Failed · no response after ${r.tries} tries"
+    FailReason.NOT_FOUND -> Texts.failedNotFound
+    FailReason.INVALID -> Texts.failedInvalid
+    else -> Texts.failedNoResponse(r.tries)
 }
 
 /** Start of the day (Slovak time) for grouping. */

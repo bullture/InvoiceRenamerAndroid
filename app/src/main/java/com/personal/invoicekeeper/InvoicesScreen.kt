@@ -113,7 +113,7 @@ class RenamerViewModel(app: Application) : AndroidViewModel(app) {
                 uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
             )
         } catch (e: Exception) {
-            message = "Couldn't get lasting access to that folder."
+            message = Texts.folderAccessFailed
             return
         }
         prefs.edit().putString("folder", uri.toString()).apply()
@@ -139,10 +139,10 @@ class RenamerViewModel(app: Application) : AndroidViewModel(app) {
                 )
                 main.post {
                     result = res; applied = apply; busy = false; progress = null
-                    if (apply) message = "Renamed ${res.renamed} file${if (res.renamed == 1) "" else "s"}"
+                    if (apply) message = Texts.renamedN(res.renamed)
                 }
             } catch (e: Throwable) {
-                main.post { busy = false; progress = null; message = "Error: ${e.message ?: e}" }
+                main.post { busy = false; progress = null; message = Texts.error("${e.message ?: e}") }
             }
         }
     }
@@ -155,9 +155,9 @@ class RenamerViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(Dispatchers.IO) {
             val msg = try {
                 val (restored, failed) = UndoLog.undo(getApplication(), data)
-                "Restored $restored" + if (failed > 0) ", $failed couldn't be restored (moved, missing or name in use)" else ""
+                Texts.restored(restored, failed)
             } catch (e: Throwable) {
-                "Undo failed: ${e.message ?: e}"
+                Texts.undoFailed("${e.message ?: e}")
             }
             main.post { busy = false; message = msg; run(false) }
         }
@@ -188,18 +188,18 @@ fun InvoicesScreen(vm: RenamerViewModel = viewModel()) {
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
-                title = { Text("Invoices", fontWeight = FontWeight.SemiBold) },
+                title = { Text(Texts.invoicesTitle, fontWeight = FontWeight.SemiBold) },
                 actions = {
-                    IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "More") }
+                    IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = Texts.more) }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        DropdownMenuItem(text = { Text("Undo last rename") }, enabled = !vm.busy, onClick = {
+                        DropdownMenuItem(text = { Text(Texts.undoLastRename) }, enabled = !vm.busy, onClick = {
                             menu = false
                             val data = vm.undoInfo()
-                            if (data == null) vm.message = "Nothing to undo" else confirmUndo = data
+                            if (data == null) vm.message = Texts.nothingToUndo else confirmUndo = data
                         })
-                        DropdownMenuItem(text = { Text("Company categories") }, onClick = { menu = false; showCategories = true })
+                        DropdownMenuItem(text = { Text(Texts.companyCategories) }, onClick = { menu = false; showCategories = true })
                         if (vm.folder != null) {
-                            DropdownMenuItem(text = { Text("Change folder") }, enabled = !vm.busy, onClick = { menu = false; pickFolder.launch(null) })
+                            DropdownMenuItem(text = { Text(Texts.changeFolder) }, enabled = !vm.busy, onClick = { menu = false; pickFolder.launch(null) })
                         }
                     }
                 },
@@ -210,9 +210,9 @@ fun InvoicesScreen(vm: RenamerViewModel = viewModel()) {
             if (vm.folder != null) {
                 Surface(tonalElevation = 3.dp) {
                     Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        OutlinedButton(onClick = { vm.run(false) }, enabled = !vm.busy, modifier = Modifier.weight(1f).height(48.dp)) { Text("Preview") }
+                        OutlinedButton(onClick = { vm.run(false) }, enabled = !vm.busy, modifier = Modifier.weight(1f).height(48.dp)) { Text(Texts.preview) }
                         Button(onClick = { vm.run(true) }, enabled = !vm.busy && toRename > 0, modifier = Modifier.weight(1f).height(48.dp)) {
-                            Text(if (toRename > 0) "Rename $toRename" else "Rename")
+                            Text(if (toRename > 0) Texts.renameN(toRename) else Texts.rename)
                         }
                     }
                 }
@@ -232,7 +232,7 @@ fun InvoicesScreen(vm: RenamerViewModel = viewModel()) {
             vm.progress?.let { (i, n) ->
                 item {
                     Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
-                        Text("Reading $i of $n…", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(Texts.readingProgress(i, n), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.height(6.dp))
                         LinearProgressIndicator(progress = if (n == 0) 0f else i / n.toFloat(), modifier = Modifier.fillMaxWidth())
                     }
@@ -245,10 +245,10 @@ fun InvoicesScreen(vm: RenamerViewModel = viewModel()) {
     confirmUndo?.let { data ->
         AlertDialog(
             onDismissRequest = { confirmUndo = null },
-            title = { Text("Undo last rename?") },
-            text = { Text("Restore the original names of ${data.renames.size} file(s) renamed on ${data.time}.") },
-            confirmButton = { TextButton(onClick = { confirmUndo = null; vm.undo(data) }) { Text("Undo") } },
-            dismissButton = { TextButton(onClick = { confirmUndo = null }) { Text("Cancel") } },
+            title = { Text(Texts.undoTitle) },
+            text = { Text(Texts.undoBody(data.renames.size, data.time)) },
+            confirmButton = { TextButton(onClick = { confirmUndo = null; vm.undo(data) }) { Text(Texts.undo) } },
+            dismissButton = { TextButton(onClick = { confirmUndo = null }) { Text(Texts.cancel) } },
         )
     }
     if (showCategories) CategoriesSheet(vm.config) { showCategories = false }
@@ -259,21 +259,21 @@ private fun NoFolder(modifier: Modifier, onPick: () -> Unit) {
     Column(modifier.fillMaxSize().padding(40.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Icon(AppIcons.Folder, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(56.dp))
         Spacer(Modifier.height(16.dp))
-        Text("Rename invoice PDFs", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+        Text(Texts.noFolderTitle, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(8.dp))
         Text(
-            "Pick the folder with your invoice PDFs. Each file gets a name like\n20260105_1571_Klas_household.pdf",
+            Texts.noFolderBody,
             textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(20.dp))
-        Button(onClick = onPick) { Text("Choose folder") }
+        Button(onClick = onPick) { Text(Texts.chooseFolder) }
     }
 }
 
 @Composable
 private fun FolderCard(folder: Uri, res: RunResult?, applied: Boolean, onChange: () -> Unit) {
     val cs = MaterialTheme.colorScheme
-    val name = Uri.decode(DocumentsContract.getTreeDocumentId(folder)).substringAfter(':').ifEmpty { "Internal storage" }
+    val name = Uri.decode(DocumentsContract.getTreeDocumentId(folder)).substringAfter(':').ifEmpty { Texts.internalStorage }
     Card(
         shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = cs.primaryContainer),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
@@ -283,15 +283,15 @@ private fun FolderCard(folder: Uri, res: RunResult?, applied: Boolean, onChange:
                 Icon(AppIcons.Folder, null, tint = cs.onPrimaryContainer)
                 Spacer(Modifier.width(10.dp))
                 Text(name, color = cs.onPrimaryContainer, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                TextButton(onClick = onChange) { Text("Change") }
+                TextButton(onClick = onChange) { Text(Texts.change) }
             }
             if (res != null) {
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Stat("${res.total}", "PDFs")
-                    Stat("${res.renamed}", if (applied) "renamed" else "to rename")
-                    Stat("${res.ok}", "already OK")
-                    Stat("${res.skipped}", "skipped")
+                    Stat("${res.total}", Texts.statPdfs)
+                    Stat("${res.renamed}", if (applied) Texts.statRenamed else Texts.statToRename)
+                    Stat("${res.ok}", Texts.statOk)
+                    Stat("${res.skipped}", Texts.statSkipped)
                 }
             }
         }
@@ -311,10 +311,10 @@ private fun Stat(value: String, label: String) {
 private fun FileCard(row: FileRow) {
     val cs = MaterialTheme.colorScheme
     val (label, bg, fg) = when (row.status) {
-        "WILL RENAME" -> Triple("Will rename", cs.primaryContainer, cs.onPrimaryContainer)
-        "RENAMED" -> Triple("Renamed", Color(0xFFDDF3E6), Color(0xFF14532D))
-        "ALREADY OK" -> Triple("OK", cs.surfaceVariant, cs.onSurfaceVariant)
-        else -> Triple("Skipped", cs.errorContainer, cs.onErrorContainer)
+        "WILL RENAME" -> Triple(Texts.fileWillRename, cs.primaryContainer, cs.onPrimaryContainer)
+        "RENAMED" -> Triple(Texts.fileRenamed, Color(0xFFDDF3E6), Color(0xFF14532D))
+        "ALREADY OK" -> Triple(Texts.fileOk, cs.surfaceVariant, cs.onSurfaceVariant)
+        else -> Triple(Texts.fileSkipped, cs.errorContainer, cs.onErrorContainer)
     }
     Card(
         shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = cs.surface),
@@ -357,12 +357,12 @@ private fun CategoriesSheet(config: ConfigManager, onDismiss: () -> Unit) {
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.padding(horizontal = 20.dp)) {
-            Text("Company categories", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-            Text("Used in invoice and receipt file names. Tap to change.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+            Text(Texts.companyCategories, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            Text(Texts.categoriesHelp, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             Spacer(Modifier.height(12.dp))
         }
         if (entries.isEmpty()) {
-            Text("No companies yet. They appear after the first preview.", Modifier.padding(20.dp))
+            Text(Texts.noCompanies, Modifier.padding(20.dp))
         }
         LazyColumn(Modifier.navigationBarsPadding(), contentPadding = PaddingValues(bottom = 16.dp)) {
             items(entries, key = { it.key }) { e ->
@@ -389,7 +389,7 @@ private fun CategoriesSheet(config: ConfigManager, onDismiss: () -> Unit) {
             title = { Text(company) },
             text = {
                 Column {
-                    OutlinedTextField(text, { text = it }, singleLine = true, label = { Text("Category") })
+                    OutlinedTextField(text, { text = it }, singleLine = true, label = { Text(Texts.categoryLabel) })
                     if (suggestions.isNotEmpty()) {
                         Spacer(Modifier.height(8.dp))
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -403,9 +403,9 @@ private fun CategoriesSheet(config: ConfigManager, onDismiss: () -> Unit) {
                     config.setUsage(company, text.ifBlank { DEFAULT_USAGE })
                     editing = null
                     version++
-                }) { Text("Save") }
+                }) { Text(Texts.save) }
             },
-            dismissButton = { TextButton(onClick = { editing = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { editing = null }) { Text(Texts.cancel) } },
         )
     }
 }

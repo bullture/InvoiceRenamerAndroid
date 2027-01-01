@@ -126,12 +126,12 @@ fun ReceiptsScreen(receipts: List<Receipt>, rules: Map<String, StoreRule>) {
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
-                title = { Text("Receipts", fontWeight = FontWeight.SemiBold) },
+                title = { Text(Texts.receiptsTitle, fontWeight = FontWeight.SemiBold) },
                 actions = {
                     TextButton(onClick = { showExport = true }, enabled = receipts.isNotEmpty()) {
                         Icon(AppIcons.Download, null, Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Export")
+                        Text(Texts.export)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
@@ -186,9 +186,9 @@ private fun EmptyState(modifier: Modifier) {
     Column(modifier.fillMaxSize().padding(40.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Icon(AppIcons.Receipt, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(56.dp))
         Spacer(Modifier.height(16.dp))
-        Text("No receipts yet", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+        Text(Texts.noReceiptsTitle, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(6.dp))
-        Text("Scan a receipt's QR code on the Scan tab.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(Texts.noReceiptsBody, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -204,11 +204,11 @@ private fun AttentionBanner(problems: Int, filtered: Boolean, onToggle: () -> Un
             Icon(Icons.Filled.Warning, null, tint = if (filtered) cs.onSecondaryContainer else cs.onErrorContainer)
             Spacer(Modifier.width(12.dp))
             Text(
-                if (filtered) "Showing receipts without data" else "$problems receipt${if (problems == 1) "" else "s"} need attention",
+                if (filtered) Texts.showingProblems else Texts.needAttention(problems),
                 fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f),
                 color = if (filtered) cs.onSecondaryContainer else cs.onErrorContainer,
             )
-            Text(if (filtered) "Show all" else "Review", fontWeight = FontWeight.SemiBold, color = cs.primary)
+            Text(if (filtered) Texts.showAll else Texts.review, fontWeight = FontWeight.SemiBold, color = cs.primary)
         }
     }
 }
@@ -261,7 +261,7 @@ private fun MonthHeader(m: ListRow.Month) {
             Text(m.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             Column(horizontalAlignment = Alignment.End) {
                 Text(formatCents(m.total), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text("${m.count} receipt${if (m.count == 1) "" else "s"}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(Texts.receipts(m.count), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -365,12 +365,12 @@ private fun ReceiptSheet(
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        if (r.status == Status.FETCHED) displayName(r, rule) else "Receipt without data",
+                        if (r.status == Status.FETCHED) displayName(r, rule) else Texts.receiptWithoutData,
                         style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold,
                     )
                     val fmt = SimpleDateFormat("EEEE d. M. yyyy · HH:mm", Locale.getDefault()).apply { timeZone = SK_ZONE }
                     Text(
-                        (if (r.issuedAt == null) "Scanned " else "") + fmt.format(r.sortTime),
+                        (if (r.issuedAt == null) Texts.scannedPrefix else "") + fmt.format(r.sortTime),
                         style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant,
                     )
                 }
@@ -380,7 +380,7 @@ private fun ReceiptSheet(
 
             when (r.status) {
                 Status.FETCHED -> {
-                    SectionTitle("Category")
+                    SectionTitle(Texts.sectionCategory)
                     CategoryPicker(
                         r, rule, configMap, categoriesOf(config, rules, receipts),
                         onPick = { cat, always ->
@@ -393,63 +393,63 @@ private fun ReceiptSheet(
                     )
                     if (r.ico != null) {
                         Spacer(Modifier.height(20.dp))
-                        SectionTitle("Store name")
+                        SectionTitle(Texts.sectionStoreName)
                         ShortNameField(r, rule) { name -> scope.launch(Dispatchers.IO) { Receipts.setShortName(ctx, r.ico, name) } }
                     }
                     Spacer(Modifier.height(20.dp))
-                    SectionTitle("Receipt")
+                    SectionTitle(Texts.sectionReceipt)
                     ReceiptPreview(r)
                 }
                 Status.PENDING -> {
-                    InfoBox(pendingLabel(r), "The lookup runs in the background. You'll get a notification with the result.", cs.primaryContainer, cs.onPrimaryContainer)
+                    InfoBox(pendingLabel(r), Texts.pendingInfo, cs.primaryContainer, cs.onPrimaryContainer)
                     Spacer(Modifier.height(16.dp))
                     Button(onClick = { scope.launch(Dispatchers.IO) { Receipts.retry(ctx, r.receiptId) } }, modifier = Modifier.fillMaxWidth()) {
-                        Icon(Icons.Filled.Refresh, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Try now")
+                        Icon(Icons.Filled.Refresh, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(Texts.tryNow)
                     }
                 }
                 else -> if (r.failReason == FailReason.INVALID) {
                     InfoBox(
-                        "Not a valid receipt ID",
-                        "A receipt ID is O- followed by 32 characters. This one isn't, so it can't be looked up. Delete it and scan the QR code again.",
+                        Texts.invalidIdTitle,
+                        Texts.invalidIdBody,
                         cs.errorContainer, cs.onErrorContainer,
                     )
                 } else {
                     val why = if (r.failReason == FailReason.NOT_FOUND)
-                        "The tax office has no receipt with this ID. It may be too new, or the QR code was read wrong. Retry later or scan it again."
-                    else "The server didn't answer after ${r.tries} tries. Check the connection and retry."
+                        Texts.notFoundBody
+                    else Texts.noResponseBody(r.tries)
                     InfoBox(failLabel(r), why, cs.errorContainer, cs.onErrorContainer)
                     Spacer(Modifier.height(16.dp))
                     Button(onClick = { scope.launch(Dispatchers.IO) { Receipts.retry(ctx, r.receiptId) } }, modifier = Modifier.fillMaxWidth()) {
-                        Icon(Icons.Filled.Refresh, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Retry")
+                        Icon(Icons.Filled.Refresh, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(Texts.retry)
                     }
                 }
             }
 
             Spacer(Modifier.height(20.dp))
-            SectionTitle("Receipt ID")
+            SectionTitle(Texts.sectionReceiptId)
             SelectionContainer { Text(r.receiptId, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall) }
             Spacer(Modifier.height(20.dp))
             OutlinedButton(
                 onClick = { confirmDelete = true },
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = cs.error),
                 modifier = Modifier.fillMaxWidth(),
-            ) { Icon(Icons.Filled.Delete, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Delete receipt") }
+            ) { Icon(Icons.Filled.Delete, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(Texts.deleteReceipt) }
         }
     }
 
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text("Delete this receipt?") },
-            text = { Text("It is removed from this phone. This can't be undone.") },
+            title = { Text(Texts.deleteTitle) },
+            text = { Text(Texts.deleteBody) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmDelete = false
                     scope.launch(Dispatchers.IO) { Receipts.delete(ctx, r.receiptId) }
                     onDismiss()
-                }) { Text("Delete", color = cs.error) }
+                }) { Text(Texts.delete, color = cs.error) }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(Texts.cancel) } },
         )
     }
     if (newCategory) {
@@ -457,14 +457,14 @@ private fun ReceiptSheet(
         var always by remember { mutableStateOf(r.ico != null) }
         AlertDialog(
             onDismissRequest = { newCategory = false },
-            title = { Text("New category") },
+            title = { Text(Texts.newCategory) },
             text = {
                 Column {
-                    OutlinedTextField(text, { text = it }, singleLine = true, placeholder = { Text("e.g. household") })
+                    OutlinedTextField(text, { text = it }, singleLine = true, placeholder = { Text(Texts.categoryPlaceholder) })
                     if (r.ico != null) {
                         Spacer(Modifier.height(8.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Always for ${displayName(r, rule)}", Modifier.weight(1f))
+                            Text(Texts.alwaysFor(displayName(r, rule)), Modifier.weight(1f))
                             Switch(always, { always = it })
                         }
                     }
@@ -477,9 +477,9 @@ private fun ReceiptSheet(
                         withContext(Dispatchers.IO) { Receipts.setCategory(ctx, r, text.trim(), always, config) }
                         onConfigChanged()
                     }
-                }) { Text("Save") }
+                }) { Text(Texts.save) }
             },
-            dismissButton = { TextButton(onClick = { newCategory = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { newCategory = false }) { Text(Texts.cancel) } },
         )
     }
 }
@@ -518,14 +518,14 @@ private fun CategoryPicker(
             FilterChip(selected = current == cat, onClick = { onPick(cat, always) }, label = { Text(cat) })
         }
         item {
-            FilterChip(selected = false, onClick = onNew, label = { Text("New") }, leadingIcon = { Icon(Icons.Filled.Add, null, Modifier.size(18.dp)) })
+            FilterChip(selected = false, onClick = onNew, label = { Text(Texts.newChip) }, leadingIcon = { Icon(Icons.Filled.Add, null, Modifier.size(18.dp)) })
         }
     }
     if (r.ico != null) {
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Always for this store", style = MaterialTheme.typography.bodyLarge)
-                Text("Future receipts from ${displayName(r, rule)} get it too", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(Texts.alwaysForThisStore, style = MaterialTheme.typography.bodyLarge)
+                Text(Texts.alwaysForBody(displayName(r, rule)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Switch(always, { always = it })
         }
@@ -539,12 +539,12 @@ private fun ShortNameField(r: Receipt, rule: StoreRule?, onSave: (String) -> Uni
     Row(verticalAlignment = Alignment.CenterVertically) {
         OutlinedTextField(
             text, { text = it }, singleLine = true, modifier = Modifier.weight(1f),
-            placeholder = { Text(r.storeName ?: "Short name", maxLines = 1, overflow = TextOverflow.Ellipsis) },
-            supportingText = { Text("Shown in the list and used in file names") },
+            placeholder = { Text(r.storeName ?: Texts.shortNamePlaceholder, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            supportingText = { Text(Texts.shortNameHelp) },
         )
         if (dirty) {
             Spacer(Modifier.width(8.dp))
-            Button(onClick = { onSave(text) }) { Text("Save") }
+            Button(onClick = { onSave(text) }) { Text(Texts.save) }
         }
     }
 }
@@ -560,7 +560,7 @@ private fun ReceiptPreview(r: Receipt) {
         }
     }
     OutlinedButton(onClick = { expanded = !expanded }, modifier = Modifier.fillMaxWidth()) {
-        Text(if (expanded) "Hide receipt" else "Show receipt")
+        Text(if (expanded) Texts.hideReceipt else Texts.showReceipt)
         Spacer(Modifier.width(6.dp))
         Icon(if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, null, Modifier.size(18.dp))
     }
@@ -569,7 +569,7 @@ private fun ReceiptPreview(r: Receipt) {
         Surface(shape = RoundedCornerShape(8.dp), shadowElevation = 2.dp, color = Color.White, modifier = Modifier.fillMaxWidth()) {
             val b = bmp
             if (b == null) Box(Modifier.fillMaxWidth().heightIn(min = 160.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-            else Image(b.asImageBitmap(), contentDescription = "Receipt", contentScale = ContentScale.FillWidth, modifier = Modifier.fillMaxWidth())
+            else Image(b.asImageBitmap(), contentDescription = Texts.sectionReceipt, contentScale = ContentScale.FillWidth, modifier = Modifier.fillMaxWidth())
         }
     }
 }
@@ -578,7 +578,7 @@ private fun ReceiptPreview(r: Receipt) {
 // Export sheet
 // ============================================================================
 
-private enum class Preset(val label: String) { LAST_MONTH("Last month"), THIS_MONTH("This month"), PREV_MONTH("Previous month"), CUSTOM("Custom") }
+private enum class Preset(val label: String) { LAST_MONTH(Texts.presetLastMonth), THIS_MONTH(Texts.presetThisMonth), PREV_MONTH(Texts.presetPrevMonth), CUSTOM(Texts.presetCustom) }
 
 /** [from, toExclusive) in ms, Slovak days. */
 private fun presetRange(p: Preset): Pair<Long, Long> {
@@ -639,8 +639,8 @@ private fun ExportSheet(receipts: List<Receipt>, rules: Map<String, StoreRule>, 
                 }
                 val where = locationOf(ctx, uri)
                 Notifier.notify(
-                    ctx.applicationContext, "export", "Export ready",
-                    "${res.exported} receipt(s) saved to $where", openIntent(uri),
+                    ctx.applicationContext, "export", Texts.notifExportReady,
+                    Texts.notifExportBody(res.exported, where), openIntent(uri),
                 )
                 ExportState.Done(uri, res, where)
             } catch (e: Exception) {
@@ -651,9 +651,9 @@ private fun ExportSheet(receipts: List<Receipt>, rules: Map<String, StoreRule>, 
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).navigationBarsPadding().padding(bottom = 16.dp)) {
-            Text("Export receipts", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            Text(Texts.exportTitle, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(4.dp))
-            Text("One A4 PDF per receipt and an index, zipped.", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+            Text(Texts.exportSubtitle, color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             Spacer(Modifier.height(16.dp))
 
             when (val s = state) {
@@ -678,9 +678,9 @@ private fun ExportSheet(receipts: List<Receipt>, rules: Map<String, StoreRule>, 
                             Spacer(Modifier.height(4.dp))
                             Text(
                                 when {
-                                    inRange.isEmpty() -> "No receipts in this range"
-                                    skipped == 0 -> "$ready receipt${if (ready == 1) "" else "s"}"
-                                    else -> "$ready to export · $skipped without data (listed in index.txt)"
+                                    inRange.isEmpty() -> Texts.noneInRange
+                                    skipped == 0 -> Texts.receipts(ready)
+                                    else -> Texts.exportCounts(ready, skipped)
                                 },
                                 color = cs.onSurfaceVariant,
                             )
@@ -689,7 +689,7 @@ private fun ExportSheet(receipts: List<Receipt>, rules: Map<String, StoreRule>, 
                     if (pending.isNotEmpty()) {
                         TextButton(onClick = { scope.launch(Dispatchers.IO) { for (p in pending) Receipts.retry(ctx.applicationContext, p.receiptId) } }) {
                             Icon(Icons.Filled.Refresh, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
-                            Text("Look up ${pending.size} pending now")
+                            Text(Texts.lookUpPending(pending.size))
                         }
                     }
                     Spacer(Modifier.height(16.dp))
@@ -698,35 +698,35 @@ private fun ExportSheet(receipts: List<Receipt>, rules: Map<String, StoreRule>, 
                         enabled = ready > 0, modifier = Modifier.fillMaxWidth().height(52.dp),
                     ) {
                         Icon(AppIcons.Download, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp))
-                        Text("Export $ready receipt${if (ready == 1) "" else "s"}")
+                        Text(Texts.exportButton(ready))
                     }
                 }
                 ExportState.Working -> {
                     Row(Modifier.fillMaxWidth().padding(vertical = 24.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(Modifier.size(24.dp)); Spacer(Modifier.width(12.dp)); Text("Creating PDFs…")
+                        CircularProgressIndicator(Modifier.size(24.dp)); Spacer(Modifier.width(12.dp)); Text(Texts.creatingPdfs)
                     }
                 }
                 is ExportState.Done -> {
                     InfoBox(
-                        "${s.result.exported} receipt${if (s.result.exported == 1) "" else "s"} exported",
-                        "Saved to ${s.where}" + if (s.result.skipped > 0) "\n${s.result.skipped} skipped, see index.txt" else "",
+                        Texts.exportedTitle(s.result.exported),
+                        Texts.savedTo(s.where) + if (s.result.skipped > 0) "\n" + Texts.skippedSeeIndex(s.result.skipped) else "",
                         Color(0xFFDDF3E6), Color(0xFF14532D),
                     )
                     Spacer(Modifier.height(16.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        OutlinedButton(onClick = { start(ctx, openIntent(s.uri)) }, modifier = Modifier.weight(1f)) { Text("Open") }
+                        OutlinedButton(onClick = { start(ctx, openIntent(s.uri)) }, modifier = Modifier.weight(1f)) { Text(Texts.open) }
                         Button(onClick = {
                             start(ctx, Intent.createChooser(
                                 Intent(Intent.ACTION_SEND).setType("application/zip").putExtra(Intent.EXTRA_STREAM, s.uri)
-                                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Share export",
+                                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), Texts.shareExport,
                             ))
-                        }, modifier = Modifier.weight(1f)) { Icon(Icons.Filled.Share, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Share") }
+                        }, modifier = Modifier.weight(1f)) { Icon(Icons.Filled.Share, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(Texts.share) }
                     }
                 }
                 is ExportState.Failed -> {
-                    InfoBox("Export failed", s.message, cs.errorContainer, cs.onErrorContainer)
+                    InfoBox(Texts.exportFailed, s.message, cs.errorContainer, cs.onErrorContainer)
                     Spacer(Modifier.height(12.dp))
-                    Button(onClick = { state = ExportState.Setup }, modifier = Modifier.fillMaxWidth()) { Text("Back") }
+                    Button(onClick = { state = ExportState.Setup }, modifier = Modifier.fillMaxWidth()) { Text(Texts.back) }
                 }
             }
         }
@@ -751,9 +751,9 @@ private fun ExportSheet(receipts: List<Receipt>, rules: Map<String, StoreRule>, 
                         }
                         picking = false
                     },
-                ) { Text("OK") }
+                ) { Text(Texts.ok) }
             },
-            dismissButton = { TextButton(onClick = { picking = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { picking = false }) { Text(Texts.cancel) } },
         ) {
             DateRangePicker(pickerState, modifier = Modifier.weight(1f))
         }
@@ -775,7 +775,7 @@ private fun start(ctx: Context, intent: Intent) {
     try {
         ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     } catch (e: ActivityNotFoundException) {
-        android.widget.Toast.makeText(ctx, "No app can open this. Find it with a file manager.", android.widget.Toast.LENGTH_LONG).show()
+        android.widget.Toast.makeText(ctx, Texts.noAppToOpen, android.widget.Toast.LENGTH_LONG).show()
     }
 }
 

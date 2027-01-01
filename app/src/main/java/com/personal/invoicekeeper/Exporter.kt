@@ -59,21 +59,21 @@ object Exporter {
             }
 
             val sb = StringBuilder()
-            sb.append("Receipts $fromLabel – $toLabel\n\n")
+            sb.append(Texts.indexHeader(fromLabel, toLabel)).append("\n\n")
             for ((day, names) in byDay) {
                 sb.append(day).append('\n')
                 for (n in names) sb.append(n).append('\n')
                 sb.append('\n')
             }
             if (skipped.isNotEmpty()) {
-                sb.append("Not exported (no receipt data)\n")
+                sb.append(Texts.indexNotExported).append('\n')
                 for (r in skipped.sortedBy { it.sortTime }) {
                     val state = when (r.status) {
-                        Status.PENDING -> "pending"
+                        Status.PENDING -> Texts.indexPending
                         Status.FAILED -> failLabel(r).lowercase()
-                        else -> "could not render"
+                        else -> Texts.indexCouldNotRender
                     }
-                    sb.append(r.receiptId).append("  scanned ").append(timeFmt.format(r.scannedAt))
+                    sb.append(r.receiptId).append("  ").append(Texts.indexScanned).append(" ").append(timeFmt.format(r.scannedAt))
                         .append("  ").append(state).append('\n')
                 }
             }

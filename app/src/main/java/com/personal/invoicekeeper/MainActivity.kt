@@ -32,9 +32,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 enum class Tab(val label: String, val icon: ImageVector) {
-    SCAN("Scan", AppIcons.Qr),
-    RECEIPTS("Receipts", AppIcons.Receipt),
-    INVOICES("Invoices", AppIcons.Folder),
+    SCAN(Texts.tabScan, AppIcons.Qr),
+    RECEIPTS(Texts.tabReceipts, AppIcons.Receipt),
+    INVOICES(Texts.tabInvoices, AppIcons.Folder),
 }
 
 /**

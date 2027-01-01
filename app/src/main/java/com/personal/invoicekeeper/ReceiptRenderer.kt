@@ -169,13 +169,13 @@ object ReceiptRenderer {
             center(o.optStr("name"), true)
             center(joined(o.optStr("streetName"), o.optStr("propertyRegistrationNumber")))
             center(joined(o.optStr("postalCode"), o.optStr("municipality")))
-            center("IČO: ${o.optStr("ico")}")
-            center("DIČ: ${o.optStr("dic")}")
-            if (o.optStr("icDph").isNotBlank()) center("IČ DPH: ${o.optStr("icDph")}")
+            center("${Texts.RECEIPT.ico}: ${o.optStr("ico")}")
+            center("${Texts.RECEIPT.dic}: ${o.optStr("dic")}")
+            if (o.optStr("icDph").isNotBlank()) center("${Texts.RECEIPT.icDph}: ${o.optStr("icDph")}")
         }
         r.optJSONObject("unit")?.let { u ->
             rows += Row(gap = true)
-            center("Prevádzka:")
+            center(Texts.RECEIPT.unit)
             center(joined(u.optStr("streetName"), u.optStr("propertyRegistrationNumber")))
             center(joined(u.optStr("postalCode"), u.optStr("municipality")))
         }
@@ -193,13 +193,13 @@ object ReceiptRenderer {
         }
         rows += Row(rule = true)
 
-        rows += Row("CELKOM", "${money(r.optDouble("totalPrice", 0.0))} €", bold = true)
+        rows += Row(Texts.RECEIPT.total, "${money(r.optDouble("totalPrice", 0.0))} €", bold = true)
         rows += Row(gap = true)
 
         // VAT table from vatSummary.
         val vs = r.optJSONArray("vatSummary")
         if (vs != null && vs.length() > 0) {
-            rows += Row("Sadzba", "Základ     DPH")
+            rows += Row(Texts.RECEIPT.vatRate, Texts.RECEIPT.vatBaseAndVat)
             for (i in 0 until vs.length()) {
                 val v = vs.getJSONObject(i)
                 val rate = v.optJSONObject("vat")?.optStr("vatRate") ?: ""
@@ -209,12 +209,12 @@ object ReceiptRenderer {
         }
 
         // Footer: date, receipt number, cash register, OKP, receipt ID, then the QR.
-        rows += Row("Dátum:", r.optStr("issueDate"))
-        rows += Row("Doklad č.:", r.optStr("receiptNumber"))
-        rows += Row("Pokladnica:", r.optStr("cashRegisterCode"))
-        rows += Row("OKP:")
+        rows += Row(Texts.RECEIPT.date, r.optStr("issueDate"))
+        rows += Row(Texts.RECEIPT.number, r.optStr("receiptNumber"))
+        rows += Row(Texts.RECEIPT.register, r.optStr("cashRegisterCode"))
+        rows += Row(Texts.RECEIPT.okp)
         r.optStr("okp").chunked(24).forEach { rows += Row(it) }
-        rows += Row("ID:")
+        rows += Row(Texts.RECEIPT.id)
         r.optStr("receiptId").chunked(24).forEach { rows += Row(it) }
 
         val qr = qrText?.takeIf { it.isNotBlank() } ?: r.optStr("receiptId").takeIf { it.isNotBlank() }
