@@ -107,7 +107,7 @@ class RenamerViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun setFolder(uri: Uri) {
+    fun chooseFolder(uri: Uri) {
         try {
             getApplication<Application>().contentResolver.takePersistableUriPermission(
                 uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
@@ -174,7 +174,7 @@ fun InvoicesScreen(vm: RenamerViewModel = viewModel()) {
     var menu by remember { mutableStateOf(false) }
     var showCategories by remember { mutableStateOf(false) }
     var confirmUndo by remember { mutableStateOf<UndoData?>(null) }
-    val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri -> uri?.let(vm::setFolder) }
+    val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri -> uri?.let(vm::chooseFolder) }
 
     LaunchedEffect(vm.message) {
         vm.message?.let { snackbar.showSnackbar(it); vm.message = null }
