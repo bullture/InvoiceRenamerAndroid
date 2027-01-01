@@ -1,31 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 7.x fallback: rounded purple square with the same slip. Keep in step with ic_launcher_foreground.xml. -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="48dp"
-    android:height="48dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-
-    <path
-        android:fillColor="#FF6B3FE3"
-        android:pathData="M30,6 H78 A24,24 0 0 1 102,30 V78 A24,24 0 0 1 78,102 H30 A24,24 0 0 1 6,78 V30 A24,24 0 0 1 30,6 Z" />
-    <path
-        android:fillColor="#33000000"
-        android:pathData="M38,31 H74 V83 L70,80 L66,83 L62,80 L58,83 L54,80 L50,83 L46,80 L42,83 L38,80 Z" />
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M36,28 H72 V80 L68,77 L64,80 L60,77 L56,80 L52,77 L48,80 L44,77 L40,80 L36,77 Z" />
-    <path
-        android:fillColor="#FFC9B8F5"
-        android:pathData="M41,35 H67 V38 H41 Z M41,42 H67 V45 H41 Z M41,49 H58 V52 H41 Z" />
-    <path
-        android:fillColor="#FF6B3FE3"
-        android:pathData="M41,57 H52 V60.5 H41 Z M57,57 H67 V60.5 H57 Z" />
-    <path
-        android:fillColor="#FF6B3FE3"
-        android:fillType="evenOdd"
-        android:pathData="M41,64 H51 V74 H41 Z M43,66 V72 H49 V66 Z M44.5,67.5 H47.5 V70.5 H44.5 Z" />
-    <path
-        android:fillColor="#FF6B3FE3"
-        android:pathData="M54,64 H57 V67 H54 Z M60,64 H63 V67 H60 Z M57,67 H60 V70 H57 Z M54,70 H57 V73 H54 Z M63,70 H66 V73 H63 Z M60,71 H63 V74 H60 Z" />
-</vector>
+<!-- Android 7.x fallback: purple rounded square behind the same character as the adaptive icon. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/ic_launcher_background" />
+            <corners android:radius="24dp" />
+        </shape>
+    </item>
+    <item android:drawable="@drawable/ic_launcher_foreground" />
+</layer-list>

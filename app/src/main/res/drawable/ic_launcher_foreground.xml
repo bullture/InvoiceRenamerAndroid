@@ -1,38 +1,90 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- App logo: a receipt slip with a zigzag tear-off edge and a QR mark. 108x108 adaptive-icon canvas;
-     everything sits inside the 66x66 safe zone (21..87) so no launcher mask cuts it. -->
+<!-- App logo: a goofy receipt character (googly eyes, grin with tongue, waving arm, tiny feet).
+     108x108 adaptive-icon canvas; everything stays inside the 66x66 safe zone (21..87). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- soft shadow -->
-    <path
-        android:fillColor="#33000000"
-        android:pathData="M38,31 H74 V83 L70,80 L66,83 L62,80 L58,83 L54,80 L50,83 L46,80 L42,83 L38,80 Z" />
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:rotation="-8">
 
-    <!-- slip -->
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M36,28 H72 V80 L68,77 L64,80 L60,77 L56,80 L52,77 L48,80 L44,77 L40,80 L36,77 Z" />
+        <!-- legs + feet -->
+        <path
+            android:strokeColor="#FF2A1457"
+            android:strokeWidth="2.5"
+            android:strokeLineCap="round"
+            android:pathData="M46,77 L45,82 M62,77 L63,82" />
+        <path
+            android:fillColor="#FF2A1457"
+            android:pathData="M40,83.5 a4.5,2.5 0 1,0 9,0 a4.5,2.5 0 1,0 -9,0 Z M60,83.5 a4.5,2.5 0 1,0 9,0 a4.5,2.5 0 1,0 -9,0 Z" />
 
-    <!-- text lines -->
-    <path
-        android:fillColor="#FFC9B8F5"
-        android:pathData="M41,35 H67 V38 H41 Z M41,42 H67 V45 H41 Z M41,49 H58 V52 H41 Z" />
+        <!-- arms: left relaxed, right waving -->
+        <path
+            android:strokeColor="#FF2A1457"
+            android:strokeWidth="2.5"
+            android:strokeLineCap="round"
+            android:pathData="M34,56 Q27,58 25,65 M74,52 Q81,49 83,41" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:strokeColor="#FF2A1457"
+            android:strokeWidth="2"
+            android:pathData="M22,66 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0 Z M80,40 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0 Z" />
 
-    <!-- total line -->
-    <path
-        android:fillColor="#FF6B3FE3"
-        android:pathData="M41,57 H52 V60.5 H41 Z M57,57 H67 V60.5 H57 Z" />
+        <!-- hair tuft -->
+        <path
+            android:strokeColor="#FF2A1457"
+            android:strokeWidth="2.2"
+            android:strokeLineCap="round"
+            android:pathData="M52,25 Q49,20 53,21 M55,25 Q57,19 60,22" />
 
-    <!-- QR mark: finder square ring + dot, plus modules -->
-    <path
-        android:fillColor="#FF6B3FE3"
-        android:fillType="evenOdd"
-        android:pathData="M41,64 H51 V74 H41 Z M43,66 V72 H49 V66 Z M44.5,67.5 H47.5 V70.5 H44.5 Z" />
-    <path
-        android:fillColor="#FF6B3FE3"
-        android:pathData="M54,64 H57 V67 H54 Z M60,64 H63 V67 H60 Z M57,67 H60 V70 H57 Z M54,70 H57 V73 H54 Z M63,70 H66 V73 H63 Z M60,71 H63 V74 H60 Z" />
+        <!-- body: receipt slip with zigzag tear-off edge -->
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:strokeColor="#FF2A1457"
+            android:strokeWidth="2"
+            android:strokeLineJoin="round"
+            android:pathData="M34,25 H74 V76 L70,73 L66,76 L62,73 L58,76 L54,73 L50,76 L46,73 L42,76 L38,73 L34,76 Z" />
+
+        <!-- googly eyes (different sizes, looking off to the side) -->
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:strokeColor="#FF2A1457"
+            android:strokeWidth="2"
+            android:pathData="M39.5,39 a6.5,6.5 0 1,0 13,0 a6.5,6.5 0 1,0 -13,0 Z M55,37.5 a8.5,8.5 0 1,0 17,0 a8.5,8.5 0 1,0 -17,0 Z" />
+        <path
+            android:fillColor="#FF2A1457"
+            android:pathData="M45,41 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0 Z M62.5,40.5 a3.8,3.8 0 1,0 7.6,0 a3.8,3.8 0 1,0 -7.6,0 Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M48,40 a1,1 0 1,0 2,0 a1,1 0 1,0 -2,0 Z M66.5,39.2 a1.2,1.2 0 1,0 2.4,0 a1.2,1.2 0 1,0 -2.4,0 Z" />
+
+        <!-- rosy cheeks -->
+        <path
+            android:fillColor="#66FF6FA8"
+            android:pathData="M37,52 a3.5,2.3 0 1,0 7,0 a3.5,2.3 0 1,0 -7,0 Z M66,51 a3.5,2.3 0 1,0 7,0 a3.5,2.3 0 1,0 -7,0 Z" />
+
+        <!-- big open grin -->
+        <path
+            android:fillColor="#FF2A1457"
+            android:pathData="M44,52 Q54,55 65,51 Q63,66 54,66 Q45,66 44,52 Z" />
+        <!-- tongue -->
+        <path
+            android:fillColor="#FFFF6FA8"
+            android:pathData="M49,61.5 Q54,57.5 60,61 Q58,65.5 54,65.5 Q50,65.5 49,61.5 Z" />
+        <!-- buck teeth -->
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M50,53.6 H54 V57 H50 Z M54.6,53.6 H58.6 V56.6 H54.6 Z" />
+
+        <!-- tiny euro on the belly -->
+        <path
+            android:strokeColor="#FF6B3FE3"
+            android:strokeWidth="1.6"
+            android:strokeLineCap="round"
+            android:pathData="M70.5,66.2 A3,3 0 1,0 70.5,71.8 M65.5,68.3 H69 M65.5,70 H69" />
+    </group>
 </vector>
