@@ -30,31 +30,32 @@ import androidx.compose.ui.unit.sp
 // Theme
 // ============================================================================
 
+// Orange + cream, taken from the mascot icon. Category chips use teal (tertiary) so they stand out.
 private val LightColors = lightColorScheme(
-    primary = Color(0xFF6B3FE3),
+    primary = Color(0xFFE2660C),            // mascot orange, a touch darker so white text stays readable
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFEAE0FF),
-    onPrimaryContainer = Color(0xFF23005C),
-    secondaryContainer = Color(0xFFEDE7F8),
-    onSecondaryContainer = Color(0xFF1F1833),
-    tertiaryContainer = Color(0xFFFFF1D1),
-    onTertiaryContainer = Color(0xFF5C4100),
-    background = Color(0xFFF7F6FB),
+    primaryContainer = Color(0xFFFFE2CC),
+    onPrimaryContainer = Color(0xFF4A1F00),
+    secondaryContainer = Color(0xFFF3E9DC),
+    onSecondaryContainer = Color(0xFF2B2118),
+    tertiaryContainer = Color(0xFFD5EFEA),
+    onTertiaryContainer = Color(0xFF0F4A42),
+    background = Color(0xFFFAF6EF),         // mascot cream
     surface = Color(0xFFFFFFFF),
-    surfaceVariant = Color(0xFFF0EEF6),
-    onSurfaceVariant = Color(0xFF6B6880),
-    outlineVariant = Color(0xFFE2DFEC),
+    surfaceVariant = Color(0xFFF2ECE3),
+    onSurfaceVariant = Color(0xFF6E6458),
+    outlineVariant = Color(0xFFE6DDD0),
     errorContainer = Color(0xFFFFE3E0),
     onErrorContainer = Color(0xFF7A1410),
 )
 
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFFCDB9FF),
-    onPrimary = Color(0xFF3A0E93),
-    primaryContainer = Color(0xFF5227C9),
-    onPrimaryContainer = Color(0xFFEAE0FF),
-    tertiaryContainer = Color(0xFF4A3600),
-    onTertiaryContainer = Color(0xFFFFE08C),
+    primary = Color(0xFFFFB68A),
+    onPrimary = Color(0xFF4F2500),
+    primaryContainer = Color(0xFF7A3A0B),
+    onPrimaryContainer = Color(0xFFFFDCC6),
+    tertiaryContainer = Color(0xFF1F4D46),
+    onTertiaryContainer = Color(0xFFB8EDE3),
 )
 
 @Composable
