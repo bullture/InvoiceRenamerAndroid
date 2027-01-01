@@ -10,7 +10,7 @@
     <group
         android:pivotX="54"
         android:pivotY="54"
-        android:rotation="-8">
+        android:rotation="-12">
 
         <!-- legs + feet -->
         <path
@@ -49,7 +49,7 @@
             android:strokeLineJoin="round"
             android:pathData="M34,25 H74 V76 L70,73 L66,76 L62,73 L58,76 L54,73 L50,76 L46,73 L42,76 L38,73 L34,76 Z" />
 
-        <!-- googly eyes (different sizes, looking off to the side) -->
+        <!-- googly eyes (different sizes, cross-eyed) -->
         <path
             android:fillColor="#FFFFFFFF"
             android:strokeColor="#FF2A1457"
@@ -57,10 +57,17 @@
             android:pathData="M39.5,39 a6.5,6.5 0 1,0 13,0 a6.5,6.5 0 1,0 -13,0 Z M55,37.5 a8.5,8.5 0 1,0 17,0 a8.5,8.5 0 1,0 -17,0 Z" />
         <path
             android:fillColor="#FF2A1457"
-            android:pathData="M45,41 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0 Z M62.5,40.5 a3.8,3.8 0 1,0 7.6,0 a3.8,3.8 0 1,0 -7.6,0 Z" />
+            android:pathData="M45.5,40.5 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0 Z M56.2,39.5 a3.8,3.8 0 1,0 7.6,0 a3.8,3.8 0 1,0 -7.6,0 Z" />
         <path
             android:fillColor="#FFFFFFFF"
-            android:pathData="M48,40 a1,1 0 1,0 2,0 a1,1 0 1,0 -2,0 Z M66.5,39.2 a1.2,1.2 0 1,0 2.4,0 a1.2,1.2 0 1,0 -2.4,0 Z" />
+            android:pathData="M48.5,39.5 a1,1 0 1,0 2,0 a1,1 0 1,0 -2,0 Z M59.8,38.3 a1.2,1.2 0 1,0 2.4,0 a1.2,1.2 0 1,0 -2.4,0 Z" />
+
+        <!-- eyebrows: left flat, right raised -->
+        <path
+            android:strokeColor="#FF2A1457"
+            android:strokeWidth="1.8"
+            android:strokeLineCap="round"
+            android:pathData="M41,31.2 Q45.5,30.2 50,31.6 M58,27.6 Q63.5,25.4 69,27.8" />
 
         <!-- rosy cheeks -->
         <path
@@ -71,10 +78,17 @@
         <path
             android:fillColor="#FF2A1457"
             android:pathData="M44,52 Q54,55 65,51 Q63,66 54,66 Q45,66 44,52 Z" />
-        <!-- tongue -->
+        <!-- tongue, sticking out past the lip -->
         <path
             android:fillColor="#FFFF6FA8"
-            android:pathData="M49,61.5 Q54,57.5 60,61 Q58,65.5 54,65.5 Q50,65.5 49,61.5 Z" />
+            android:strokeColor="#FF2A1457"
+            android:strokeWidth="1.4"
+            android:pathData="M49,62 Q54,58 60,61.5 Q60.5,71 54.5,71 Q48.5,71 49,62 Z" />
+        <path
+            android:strokeColor="#FFD9407E"
+            android:strokeWidth="1.2"
+            android:strokeLineCap="round"
+            android:pathData="M54.6,63.5 V68" />
         <!-- buck teeth -->
         <path
             android:fillColor="#FFFFFFFF"
