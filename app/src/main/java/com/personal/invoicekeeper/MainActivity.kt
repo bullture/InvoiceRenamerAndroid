@@ -134,15 +134,14 @@ class MainActivity : Activity() {
         val rename = makeButton("Rename") { startRun(true) }
         val undo = makeButton("Undo last") { undoLast() }
         val cats = makeButton("Categories...") { openCategories() }
-        val dups = makeButton("Duplicates...") { openDuplicates() }
 
         for (b in listOf(preview, rename, undo)) {
             row1.addView(b, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         }
-        for (b in listOf(cats, dups)) {
+        for (b in listOf(cats)) {
             row2.addView(b, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         }
-        allButtons.addAll(listOf(preview, rename, undo, cats, dups))
+        allButtons.addAll(listOf(preview, rename, undo, cats))
 
         root.addView(row1)
         root.addView(row2)
@@ -369,73 +368,6 @@ class MainActivity : Activity() {
                 openCategories()
             }
             .setNegativeButton("Cancel") { _, _ -> openCategories() }
-            .show()
-    }
-
-    // ------------------------------------------------------------------
-    // duplicates
-    // ------------------------------------------------------------------
-
-    private fun openDuplicates() {
-        val uri = treeUri
-        if (uri == null) {
-            toast("Select a folder first.")
-            return
-        }
-        val groups = try {
-            findDuplicates(Saf.listChildren(contentResolver, uri))
-        } catch (e: Exception) {
-            showMessage("Error", e.message ?: e.toString())
-            return
-        }
-        if (groups.isEmpty()) {
-            showMessage("Duplicates", "No duplicate files found.")
-            return
-        }
-
-        val pairs = ArrayList<Pair<Doc, Doc>>() // (kept file, duplicate)
-        for (g in groups) for (d in g.dups) pairs.add(Pair(g.keep, d))
-        val labels = pairs.map { it.second.name + "\n   (kept: " + it.first.name + ")" }.toTypedArray()
-        val checked = BooleanArray(pairs.size) { true }
-
-        AlertDialog.Builder(this)
-            .setTitle("Same name except (1), (2)...")
-            .setMultiChoiceItems(labels, checked) { _, which, isChecked -> checked[which] = isChecked }
-            .setPositiveButton("Delete selected") { _, _ -> confirmDelete(pairs, checked) }
-            .setNegativeButton("Close", null)
-            .show()
-    }
-
-    private fun confirmDelete(pairs: List<Pair<Doc, Doc>>, checked: BooleanArray) {
-        val selected = pairs.filterIndexed { i, _ -> checked[i] }
-        if (selected.isEmpty()) return
-
-        AlertDialog.Builder(this)
-            .setTitle("Delete duplicates")
-            .setMessage("Permanently delete ${selected.size} file(s)?\nThis cannot be undone.")
-            .setPositiveButton("Delete") { _, _ ->
-                setBusy(true)
-                summary.text = "Deleting..."
-                executor.execute {
-                    var deleted = 0
-                    var failed = 0
-                    for ((keep, dup) in selected) {
-                        if (Saf.exists(contentResolver, keep.uri) && Saf.delete(contentResolver, dup.uri)) {
-                            deleted++
-                        } else {
-                            failed++
-                        }
-                    }
-                    ui.post {
-                        setBusy(false)
-                        if (failed > 0) {
-                            showMessage("Duplicates", "Deleted: $deleted\nCould not delete: $failed (changed or in use)")
-                        }
-                        startRun(false) // reload the list
-                    }
-                }
-            }
-            .setNegativeButton("Cancel", null)
             .show()
     }
 }

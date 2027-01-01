@@ -193,8 +193,12 @@ fun analyseText(text: String, config: ConfigManager): Analysis {
     val sum = parseSum(text) ?: return Analysis(null, "amount not found")
     val company = parseCompany(text) ?: return Analysis(null, "company not found")
     val usage = cleanUsage(config.getUsage(company))
-    return Analysis("${date}_${sum}_${company}_$usage", "")
+    return Analysis(buildStem(date, sum, company, usage), "")
 }
+
+/** The shared naming rule: yyyyMMdd_cents_Company_category. */
+fun buildStem(date: String, cents: String, company: String, usage: String): String =
+    "${date}_${cents}_${company}_${cleanUsage(usage)}"
 
 /** stem.pdf, or stem_2.pdf, stem_3.pdf ... if the name is taken (case-insensitive). */
 fun uniqueName(stem: String, taken: Set<String>): String {
@@ -210,33 +214,3 @@ fun uniqueName(stem: String, taken: Set<String>): String {
 /** True if the file already is stem.pdf or stem_N.pdf. */
 fun isAlreadyNamed(fileStem: String, stem: String): Boolean =
     fileStem == stem || Regex(Regex.escape(stem) + "_\\d+").matches(fileStem)
-
-// ============================================================================
-// DUPLICATES: "name.pdf" and "name (1).pdf", "name (2).pdf" ...
-// ============================================================================
-
-class DupGroup(val keep: Doc, val dups: List<Doc>)
-
-private val COPY_SUFFIX = Regex("^(.*?)(?: \\((\\d+)\\))?$")
-
-fun findDuplicates(docs: List<Doc>): List<DupGroup> {
-    class Member(val n: Int, val doc: Doc)
-
-    val byBase = LinkedHashMap<String, MutableList<Member>>()
-    for (doc in docs) {
-        if (!doc.name.lowercase().endsWith(".pdf")) continue
-        val stem = doc.name.substring(0, doc.name.length - 4)
-        val m = COPY_SUFFIX.matchEntire(stem) ?: continue
-        val n = m.groupValues[2].toIntOrNull() ?: 0
-        byBase.getOrPut(m.groupValues[1].trim().lowercase()) { mutableListOf() }.add(Member(n, doc))
-    }
-
-    val groups = ArrayList<DupGroup>()
-    for (members in byBase.values) {
-        if (members.size < 2) continue
-        val sorted = members.sortedWith(compareBy<Member>({ it.n }, { it.doc.name.lowercase() }))
-        groups.add(DupGroup(sorted[0].doc, sorted.drop(1).map { it.doc }))
-    }
-    groups.sortBy { it.keep.name.lowercase() }
-    return groups
-}

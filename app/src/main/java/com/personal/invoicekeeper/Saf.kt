@@ -52,23 +52,6 @@ object Saf {
         }
     }
 
-    fun delete(resolver: ContentResolver, uri: Uri): Boolean {
-        return try {
-            DocumentsContract.deleteDocument(resolver, uri)
-        } catch (e: Exception) {
-            false
-        }
-    }
-
-    fun exists(resolver: ContentResolver, uri: Uri): Boolean {
-        return try {
-            val cursor = resolver.query(uri, arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID), null, null, null)
-            if (cursor == null) false else cursor.use { it.count > 0 }
-        } catch (e: Exception) {
-            false
-        }
-    }
-
     fun readPdfText(resolver: ContentResolver, uri: Uri): String {
         val input = resolver.openInputStream(uri) ?: throw IOException("cannot open file")
         return input.use { stream ->
@@ -169,7 +152,10 @@ class UndoData(val folder: String, val time: String, val renames: List<Pair<Stri
 object UndoLog {
     private fun file(ctx: Context) = File(ctx.filesDir, "last_run.json")
 
-    fun save(ctx: Context, folder: Uri, done: List<Pair<String, String>>) {
+    fun save(ctx: Context, folder: Uri, done: List<Pair<String, String>>) =
+        write(ctx, folder.toString(), SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date()), done)
+
+    private fun write(ctx: Context, folder: String, time: String, done: List<Pair<String, String>>) {
         val arr = JSONArray()
         for ((oldName, newName) in done) {
             val o = JSONObject()
@@ -178,8 +164,8 @@ object UndoLog {
             arr.put(o)
         }
         val obj = JSONObject()
-        obj.put("folder", folder.toString())
-        obj.put("time", SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date()))
+        obj.put("folder", folder)
+        obj.put("time", time)
         obj.put("renames", arr)
         file(ctx).writeText(obj.toString(), Charsets.UTF_8)
     }
@@ -213,7 +199,7 @@ object UndoLog {
         for (d in Saf.listChildren(resolver, folder)) byName[d.name.lowercase()] = d
 
         var restored = 0
-        var failed = 0
+        val failed = ArrayList<Pair<String, String>>()
         for ((oldName, newName) in data.renames.reversed()) {
             val doc = byName[newName.lowercase()]
             if (doc != null && !byName.containsKey(oldName.lowercase()) && Saf.rename(resolver, doc, oldName)) {
@@ -221,10 +207,11 @@ object UndoLog {
                 byName[oldName.lowercase()] = Doc(doc.id, doc.uri, oldName)
                 restored++
             } else {
-                failed++
+                failed.add(Pair(oldName, newName))
             }
         }
-        if (failed == 0) clear(ctx)
-        return Pair(restored, failed)
+        // Keep only what could not be restored, so a second undo doesn't count restored files as failures.
+        if (failed.isEmpty()) clear(ctx) else write(ctx, data.folder, data.time, failed.reversed())
+        return Pair(restored, failed.size)
     }
 }
