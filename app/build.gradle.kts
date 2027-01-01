@@ -16,6 +16,16 @@ android {
         versionName = "1.0"
     }
 
+    signingConfigs {
+        // CI writes a fixed debug key here from the DEBUG_KEYSTORE_B64 secret, so every build has the
+        // same signature: updates install over each other and Google backups restore. Passwords and
+        // alias stay the standard debug ones. Without the file, Gradle's per-machine debug key is used.
+        getByName("debug") {
+            val fixed = rootProject.file("ci-debug.keystore")
+            if (fixed.exists()) storeFile = fixed
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false

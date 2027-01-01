@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older: same files as data_extraction_rules.xml. -->
+<full-backup-content>
+    <include domain="database" path="receipts.db" />
+    <include domain="database" path="receipts.db-wal" />
+    <include domain="database" path="receipts.db-shm" />
+    <include domain="file" path="invoice_config.txt" />
+</full-backup-content>

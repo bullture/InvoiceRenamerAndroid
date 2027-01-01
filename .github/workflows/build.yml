@@ -20,6 +20,16 @@ jobs:
         with:
           gradle-version: '8.5'
 
+      - name: Use fixed signing key
+        env:
+          DEBUG_KEYSTORE_B64: ${{ secrets.DEBUG_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$DEBUG_KEYSTORE_B64" ]; then
+            echo "$DEBUG_KEYSTORE_B64" | base64 -d > ci-debug.keystore
+          else
+            echo "::warning::DEBUG_KEYSTORE_B64 secret not set: APK gets a new key, updates need uninstall and backups will not restore"
+          fi
+
       - name: Build debug APK
         run: gradle assembleDebug --no-daemon
 

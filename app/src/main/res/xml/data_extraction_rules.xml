@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+ backup rules. Listing any <include> means everything else is left out.
+     Kept: the receipts database (receipts, categories, store rules) and the rename rules.
+     Left out: the renamer folder link and undo log (they point at files on the old phone,
+     and Android does not restore folder access) and WorkManager's job database
+     (pending lookups are rescheduled from the receipts table on start). -->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="database" path="receipts.db" />
+        <include domain="database" path="receipts.db-wal" />
+        <include domain="database" path="receipts.db-shm" />
+        <include domain="file" path="invoice_config.txt" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="database" path="receipts.db" />
+        <include domain="database" path="receipts.db-wal" />
+        <include domain="database" path="receipts.db-shm" />
+        <include domain="file" path="invoice_config.txt" />
+    </device-transfer>
+</data-extraction-rules>
