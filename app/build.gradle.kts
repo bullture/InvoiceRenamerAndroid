@@ -4,11 +4,11 @@ plugins {
 }
 
 android {
-    namespace = "com.personal.invoicerenamer"
+    namespace = "com.personal.invoicekeeper"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.personal.invoicerenamer"
+        applicationId = "com.personal.invoicekeeper"
         minSdk = 24
         targetSdk = 34
         versionCode = 1

@@ -1,4 +1,4 @@
-package com.personal.invoicerenamer
+package com.personal.invoicekeeper
 
 import android.app.Activity
 import android.app.AlertDialog

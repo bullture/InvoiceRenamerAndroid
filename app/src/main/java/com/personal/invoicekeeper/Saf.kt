@@ -1,4 +1,4 @@
-package com.personal.invoicerenamer
+package com.personal.invoicekeeper
 
 import android.content.ContentResolver
 import android.content.Context

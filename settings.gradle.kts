@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "InvoiceRenamer"
+rootProject.name = "InvoiceKeeper"
 include(":app")

@@ -1,4 +1,4 @@
-package com.personal.invoicerenamer
+package com.personal.invoicekeeper
 
 import java.io.File
 import java.math.BigDecimal
