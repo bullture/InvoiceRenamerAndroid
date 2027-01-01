@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- launcher icon background (same purple as the app theme) -->
+    <color name="ic_launcher_background">#6B3FE3</color>
+</resources>
